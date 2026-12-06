@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Login</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head><body>
+<main class="card">
+  <h1>Welcome back</h1>
+  <p class="sub">Log in to continue your adventure.</p>
+  <form id="f" novalidate>
+    <label for="identity">Username or email</label>
+    <input type="text" id="identity" name="identity" autocomplete="username">
+    <label for="password">Password</label>
+    <input type="password" id="password" name="password" autocomplete="current-password">
+    <button class="btn" type="submit">Log in</button>
+    <div id="msg" class="msg" role="status"></div>
+  </form>
+  <p class="alt">New here? <a href="register.html">Create an account</a></p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="js/config.js"></script>
+<script src="js/auth.js"></script>
+<script>
+  db.auth.getSession().then(({data}) => { if (data.session) location.href = "landing.html"; });
+  document.getElementById("f").addEventListener("submit", handleLogin);
+</script>
+</body></html>

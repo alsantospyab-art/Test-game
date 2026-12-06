@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Characters</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head><body>
+<main class="card">
+  <h1 id="hello">Loading...</h1>
+  <p class="sub">Login works. The 3 character slots come in Part 2.</p>
+  <button class="btn" id="out">Log out</button>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="js/config.js"></script>
+<script src="js/auth.js"></script>
+<script>
+  (async () => {
+    const s = await requireSession(); if (!s) return;
+    const { data } = await db.from("profiles").select("username").eq("id", s.user.id).single();
+    document.getElementById("hello").textContent = "Hello, " + (data ? data.username : s.user.email);
+  })();
+  document.getElementById("out").addEventListener("click", logout);
+</script>
+</body></html>
