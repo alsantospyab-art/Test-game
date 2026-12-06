@@ -4,21 +4,97 @@
 <title>Characters</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@400;600&display=swap">
 <link rel="stylesheet" href="css/style.css">
+<style>
+  .wrap{width:100%;max-width:860px}
+  .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px;gap:12px}
+  .top h1{margin:0;font-size:26px}
+  .top button{background:none;border:1px solid var(--line);color:var(--mute);padding:8px 14px;border-radius:6px;cursor:pointer;font:inherit}
+  .slots{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .slot{background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:260px;padding:20px 16px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px;cursor:default;font:inherit;color:var(--text)}
+  .slot.filled{cursor:pointer}
+  .slot.filled:hover{border-color:#6b5aa8}
+  .slot.sel{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+  .slot svg{width:64px;height:64px;stroke:var(--gold);fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;margin-bottom:8px}
+  .slot .nm{font-family:"Cinzel",serif;font-size:20px}
+  .slot .meta{color:var(--mute);font-size:13px}
+  .slot .none{color:var(--mute);font-size:18px}
+  .slot .del{margin-top:12px;background:none;border:0;color:var(--err);font-size:12px;cursor:pointer;text-decoration:underline}
+  .create{display:block;width:100%;max-width:320px;margin:26px auto 0;text-align:center;text-decoration:none;padding:13px;border-radius:6px;background:linear-gradient(#e6c776,#b8903a);color:#1a1205;font-weight:600}
+  .create.off{opacity:.45;pointer-events:none}
+  .hint{text-align:center;color:var(--mute);font-size:13px;margin-top:10px;min-height:18px}
+  @media(max-width:640px){.slots{grid-template-columns:1fr}.slot{min-height:150px}}
+</style>
 </head><body>
-<main class="card">
-  <h1 id="hello">Loading...</h1>
-  <p class="sub">Login works. The 3 character slots come in Part 2.</p>
-  <button class="btn" id="out">Log out</button>
-</main>
+<div class="wrap">
+  <div class="top"><h1 id="hello">Loading...</h1><button id="out">Log out</button></div>
+  <div class="slots" id="slots"></div>
+  <a class="create" id="create" href="create.html">Create character</a>
+  <div class="hint" id="hint" role="status"></div>
+</div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="js/config.js"></script>
 <script src="js/auth.js"></script>
 <script>
-  (async () => {
-    const s = await requireSession(); if (!s) return;
-    const { data } = await db.from("profiles").select("username").eq("id", s.user.id).single();
-    document.getElementById("hello").textContent = "Hello, " + (data ? data.username : s.user.email);
-  })();
-  document.getElementById("out").addEventListener("click", logout);
+const ICONS = {
+  warrior: '<path d="M18 46 L46 18 M46 18 L50 14 L50 22 Z M12 52 L20 44 M22 38 L30 46"/>',
+  archer:  '<path d="M20 10 Q50 32 20 54 M20 10 L20 54 M12 32 H48 M42 26 L48 32 L42 38"/>',
+  mage:    '<path d="M16 54 L40 22 M44 10 a8 8 0 1 0 0.1 0 M36 20 L44 28"/>'
+};
+const LABEL = { warrior: "Warrior", archer: "Archer", mage: "Mage" };
+let session, chars = [], selected = null;
+const $ = id => document.getElementById(id);
+
+function slotEl(n) {
+  const c = chars.find(x => x.slot === n);
+  const el = document.createElement(c ? "div" : "div");
+  el.className = "slot" + (c ? " filled" : "");
+  if (!c) {
+    const t = document.createElement("div"); t.className = "none"; t.textContent = "None";
+    el.appendChild(t); return el;
+  }
+  if (c.id === selected) el.classList.add("sel");
+  el.tabIndex = 0;
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 64 64"); svg.innerHTML = ICONS[c.class];
+  const nm = document.createElement("div"); nm.className = "nm"; nm.textContent = c.name;
+  const meta = document.createElement("div"); meta.className = "meta";
+  meta.textContent = "Lv " + c.level + " " + LABEL[c.class] + " (" + (c.gender === "male" ? "Male" : "Female") + ")";
+  const del = document.createElement("button"); del.className = "del"; del.textContent = "Delete";
+  del.onclick = ev => { ev.stopPropagation(); removeChar(c); };
+  el.append(svg, nm, meta, del);
+  const pick = () => { selected = c.id; render(); $("hint").textContent = c.name + " selected. Zoom and Start come in Part 4."; };
+  el.onclick = pick; el.onkeydown = e => { if (e.key === "Enter") pick(); };
+  return el;
+}
+
+function render() {
+  const box = $("slots"); box.innerHTML = "";
+  [1, 2, 3].forEach(n => box.appendChild(slotEl(n)));
+  const full = chars.length >= 3;
+  $("create").classList.toggle("off", full);
+  if (full && !selected) $("hint").textContent = "All 3 slots are used. Delete a character to make a new one.";
+}
+
+async function removeChar(c) {
+  if (!confirm("Delete " + c.name + "? This cannot be undone.")) return;
+  const { error } = await db.from("characters").delete().eq("id", c.id);
+  if (error) { $("hint").textContent = "Could not delete: " + error.message; return; }
+  chars = chars.filter(x => x.id !== c.id);
+  if (selected === c.id) selected = null;
+  $("hint").textContent = ""; render();
+}
+
+(async () => {
+  session = await requireSession(); if (!session) return;
+  const [p, c] = await Promise.all([
+    db.from("profiles").select("username").eq("id", session.user.id).single(),
+    db.from("characters").select("id,slot,name,class,gender,level").order("slot")
+  ]);
+  $("hello").textContent = "Hello, " + (p.data ? p.data.username : session.user.email);
+  if (c.error) $("hint").textContent = "Could not load characters: " + c.error.message;
+  chars = c.data || [];
+  render();
+})();
+$("out").addEventListener("click", logout);
 </script>
 </body></html>
