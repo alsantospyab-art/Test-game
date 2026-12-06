@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Create character</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<style>
+  body{display:block;padding:16px}
+  .app{max-width:1100px;margin:0 auto}
+  .bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+  .bar h1{margin:0;font-size:24px}
+  .bar a{color:var(--mute);font-size:14px}
+  .grid{display:grid;grid-template-columns:190px 1fr 330px;gap:16px}
+  .box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+  .cls{display:flex;flex-direction:column;gap:10px}
+  .cls button{display:flex;align-items:center;gap:12px;padding:12px;background:#0f0c1f;border:1px solid var(--line);border-radius:8px;color:var(--text);font:600 15px "Inter",sans-serif;cursor:pointer;text-align:left}
+  .cls button.on{border-color:var(--gold);background:#241a45}
+  .cls svg{width:34px;height:34px;stroke:var(--gold);fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  #view{height:480px;border-radius:10px;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#2b2060,#0b0918);touch-action:none;cursor:grab}
+  #view canvas{display:block}
+  .name{margin-top:12px}
+  h2{font-family:"Cinzel",serif;font-size:16px;margin:0 0 10px;color:var(--gold)}
+  .opt{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+  .opt>span{width:70px;color:var(--mute);font-size:13px}
+  .seg button,.step button{background:#0f0c1f;border:1px solid var(--line);color:var(--text);padding:6px 12px;cursor:pointer;font:inherit;font-size:13px}
+  .seg button:first-child,.step button:first-child{border-radius:6px 0 0 6px}
+  .seg button:last-child,.step button:last-child{border-radius:0 6px 6px 0}
+  .seg button.on{background:#3a2f5c;border-color:var(--gold)}
+  .step b{display:inline-block;min-width:34px;text-align:center;font-weight:600}
+  .sw{display:flex;gap:6px}
+  .sw button{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}
+  .sw button.on{border-color:#fff}
+  .pts{display:flex;justify-content:space-between;align-items:center;margin:16px 0 8px}
+  .pts b{font:700 22px "Cinzel",serif;color:var(--gold)}
+  .stat{margin-bottom:10px}
+  .stat .h{display:flex;justify-content:space-between;font-size:13px}
+  .stat .h small{color:var(--mute)}
+  .stat .r{display:flex;gap:8px;align-items:center}
+  .stat input[type=range]{flex:1;accent-color:var(--gold)}
+  .stat input[type=number]{width:70px;padding:5px;background:#0f0c1f;border:1px solid var(--line);border-radius:6px;color:var(--text)}
+  .mini{display:flex;gap:8px;margin-top:6px}
+  .mini button{flex:1;padding:8px;background:none;border:1px solid var(--line);border-radius:6px;color:var(--mute);cursor:pointer;font:inherit;font-size:13px}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}.cls{flex-direction:row}.cls button{flex:1;flex-direction:column;text-align:center;font-size:13px}#view{height:340px}}
+</style>
+</head><body>
+<div class="app">
+  <div class="bar"><h1>Create character</h1><a href="landing.html">Back to characters</a></div>
+  <div class="grid">
+    <div class="box cls" id="cls"></div>
+    <div>
+      <div id="view"></div>
+      <div class="box name">
+        <label for="cname" style="margin-top:0">Character name</label>
+        <input type="text" id="cname" maxlength="16" placeholder="2-16 letters or numbers">
+        <button class="btn" id="save" style="margin-top:12px">Create character</button>
+        <div class="msg" id="msg" role="status"></div>
+      </div>
+    </div>
+    <div class="box">
+      <h2>Appearance</h2>
+      <div class="opt"><span>Gender</span><div class="seg" id="gender"><button data-v="male">Male</button><button data-v="female">Female</button></div></div>
+      <div class="opt"><span>Hair</span><div class="step" id="hair"><button data-d="-1">-</button><b></b><button data-d="1">+</button></div></div>
+      <div class="opt"><span>Face</span><div class="step" id="face"><button data-d="-1">-</button><b></b><button data-d="1">+</button></div></div>
+      <div class="opt"><span>Skin</span><div class="sw" id="skin"></div></div>
+      <div class="opt"><span>Hair color</span><div class="sw" id="hcol"></div></div>
+      <div class="pts"><h2 style="margin:0">Attributes</h2><div>Points left <b id="left">2000</b></div></div>
+      <div id="stats"></div>
+      <div class="mini"><button id="even">Spread evenly</button><button id="reset">Reset to 0</button></div>
+    </div>
+  </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="js/config.js"></script>
+<script src="js/auth.js"></script>
+<script>
+const TOTAL = 2000;
+const CLASSES = {
+  warrior: {label:"Warrior", cloth:0x7a2e2e, icon:'<path d="M18 46 L46 18 M46 18 L50 14 L50 22 Z M12 52 L20 44 M22 38 L30 46"/>'},
+  archer:  {label:"Archer",  cloth:0x2f6b45, icon:'<path d="M20 10 Q50 32 20 54 M20 10 L20 54 M12 32 H48 M42 26 L48 32 L42 38"/>'},
+  mage:    {label:"Mage",    cloth:0x3b3a8f, icon:'<path d="M16 54 L40 22 M44 10 a8 8 0 1 0 0.1 0 M36 20 L44 28"/>'}
+};
+const STATS = [["vitality","Vitality","Health"],["might","Might","Attack power"],["agility","Agility","Speed"],["defense","Defense","Damage reduction"],["luck","Luck","Critical rate"]];
+const SKINS = ["#f6d7bd","#f1c27d","#d9a066","#a8714a","#6e4630"];
+const HAIRS = ["#2b1b10","#7a4a21","#d8b45a","#b8b8c0","#a83232","#3a6fd8"];
+const HAIR_N = 4, FACE_N = 3;
+const S = { cls:"warrior", gender:"male", hair:0, face:0, skin:SKINS[1], hcol:HAIRS[0], stats:{vitality:0,might:0,agility:0,defense:0,luck:0} };
+const $ = id => document.getElementById(id);
+const used = () => Object.values(S.stats).reduce((a,b)=>a+b,0);
+
+/* ---------- 3D preview ---------- */
+const view = $("view");
+const renderer = new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+view.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(35,1,0.1,50);
+cam.position.set(0,1.3,5.2); cam.lookAt(0,1.1,0);
+scene.add(new THREE.HemisphereLight(0xcfd8ff,0x2a1d56,0.9));
+const sun = new THREE.DirectionalLight(0xffffff,0.9); sun.position.set(2,4,3); scene.add(sun);
+const floor = new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.1,0.05,40), new THREE.MeshStandardMaterial({color:0x2a2150}));
+floor.position.y=-0.03; scene.add(floor);
+function resize(){ const w=view.clientWidth,h=view.clientHeight; renderer.setSize(w,h); cam.aspect=w/h; cam.updateProjectionMatrix(); }
+new ResizeObserver(resize).observe(view); resize();
+
+let hero = null, spin = 0, dragging = false, lastX = 0;
+view.addEventListener("pointerdown",e=>{dragging=true;lastX=e.clientX;view.setPointerCapture(e.pointerId);view.style.cursor="grabbing";});
+view.addEventListener("pointermove",e=>{if(dragging){spin+=(e.clientX-lastX)*0.012;lastX=e.clientX;}});
+view.addEventListener("pointerup",()=>{dragging=false;view.style.cursor="grab";});
+
+function mesh(geo,mat,x,y,z){const m=new THREE.Mesh(geo,mat);m.position.set(x||0,y||0,z||0);return m;}
+function buildHero(o){
+  const g = new THREE.Group(), fem = o.gender==="female";
+  const mat = c => new THREE.MeshStandardMaterial({color:c,roughness:0.75});
+  const skin = mat(o.skin), cloth = mat(CLASSES[o.cls].cloth), dark = mat(0x1a1424), gold = mat(0xd8b45a), hairM = mat(o.hcol);
+  const sw = fem?0.3:0.38, hip = fem?0.27:0.23;
+  g.add(mesh(new THREE.CylinderGeometry(sw*0.9,fem?0.17:0.24,0.7,16),cloth,0,1.4,0));          // torso
+  g.add(mesh(new THREE.CylinderGeometry(fem?0.17:0.24,hip,0.3,16),cloth,0,0.98,0));            // hips
+  [-1,1].forEach(s=>{
+    g.add(mesh(new THREE.CylinderGeometry(0.09,0.075,0.85,10),dark,s*0.12,0.45,0));            // legs
+    g.add(mesh(new THREE.BoxGeometry(0.14,0.1,0.26),gold,s*0.12,0.05,0.05));                   // boots
+    const arm = mesh(new THREE.CylinderGeometry(0.065,0.055,0.7,10),skin,s*(sw+0.06),1.3,0);   // arms
+    arm.rotation.z = s*0.12; g.add(arm);
+    g.add(mesh(new THREE.SphereGeometry(0.08,10,8),skin,s*(sw+0.1),0.94,0.02));                // hands
+    g.add(mesh(new THREE.SphereGeometry(o.cls==="warrior"?0.14:0.09,12,10),o.cls==="warrior"?gold:cloth,s*(sw+0.02),1.68,0)); // shoulders
+  });
+  g.add(mesh(new THREE.CylinderGeometry(0.07,0.08,0.12,10),skin,0,1.78,0));                    // neck
+  const head = new THREE.Group(); head.position.set(0,1.97,0); g.add(head);
+  head.add(mesh(new THREE.SphereGeometry(0.2,20,16),skin));
+  [-1,1].forEach(s=>{
+    const eye = mesh(new THREE.SphereGeometry(o.face===2?0.032:0.024,8,8),mat(0x120c1c),s*(o.face===1?0.065:0.08),0.02,0.18);
+    if(o.face===1) eye.scale.y=0.5; head.add(eye);
+    if(o.face===2){ const b=mesh(new THREE.BoxGeometry(0.07,0.012,0.01),hairM,s*0.08,0.075,0.185); b.rotation.z=-s*0.25; head.add(b); }
+  });
+  head.add(mesh(new THREE.BoxGeometry(0.06,0.012,0.01),mat(0x8a3b3b),0,-0.07,0.19));          // mouth
+  const cap = mesh(new THREE.SphereGeometry(0.215,20,12,0,Math.PI*2,0,Math.PI*0.55),hairM,0,0.02,-0.01); head.add(cap);
+  if(o.hair===1) head.add(mesh(new THREE.BoxGeometry(0.4,0.6,0.14),hairM,0,-0.2,-0.14));
+  if(o.hair===2){ head.add(mesh(new THREE.SphereGeometry(0.09,10,8),hairM,0,0.08,-0.22)); head.add(mesh(new THREE.CylinderGeometry(0.06,0.02,0.45,8),hairM,0,-0.12,-0.25)); }
+  if(o.hair===3) for(let i=0;i<5;i++){ const c=mesh(new THREE.ConeGeometry(0.05,0.2,6),hairM,(i-2)*0.075,0.25,0); c.rotation.z=(i-2)*-0.25; head.add(c); }
+  // class gear
+  if(o.cls==="warrior"){
+    const sw1 = new THREE.Group(); sw1.position.set(sw+0.16,0.94,0.12);
+    sw1.add(mesh(new THREE.BoxGeometry(0.07,0.95,0.02),mat(0xcfd6e6),0,0.5,0));
+    sw1.add(mesh(new THREE.BoxGeometry(0.28,0.05,0.05),gold,0,0.02,0));
+    sw1.rotation.x=0.15; g.add(sw1);
+  } else if(o.cls==="archer"){
+    const bow = mesh(new THREE.TorusGeometry(0.5,0.018,6,20,Math.PI),mat(0x7a4a21),-(sw+0.16),0.96,0.1); bow.rotation.z=-Math.PI/2; g.add(bow);
+    g.add(mesh(new THREE.CylinderGeometry(0.004,0.004,1,4),mat(0xdddddd),-(sw+0.16),0.96,0.1));
+    g.add(mesh(new THREE.BoxGeometry(0.14,0.5,0.1),mat(0x5a3a1c),0.1,1.4,-0.24));
+  } else {
+    const staff = new THREE.Group(); staff.position.set(sw+0.16,0.94,0.1);
+    staff.add(mesh(new THREE.CylinderGeometry(0.025,0.03,1.7,8),mat(0x6a4a2a),0,0.75,0));
+    staff.add(mesh(new THREE.SphereGeometry(0.1,12,10),new THREE.MeshStandardMaterial({color:0x66ccff,emissive:0x2288dd,emissiveIntensity:0.8}),0,1.65,0));
+    g.add(staff);
+    g.add(mesh(new THREE.ConeGeometry(0.34,0.9,16,1,true),cloth,0,0.5,0));
+  }
+  return g;
+}
+function rebuild(){
+  if(hero){ scene.remove(hero); hero.traverse(n=>{ if(n.geometry) n.geometry.dispose(); if(n.material) n.material.dispose(); }); }
+  hero = buildHero(S); hero.rotation.y = spin; scene.add(hero);
+}
+let t0 = performance.now();
+(function loop(now){
+  requestAnimationFrame(loop);
+  const dt = ((now||t0)-t0)/1000; t0 = now||t0;
+  if(!dragging) spin += dt*0.5;
+  if(hero){ hero.rotation.y = spin; hero.position.y = Math.sin((now||0)/600)*0.015; }
+  renderer.render(scene,cam);
+})();
+
+/* ---------- UI ---------- */
+function buildUI(){
+  const c = $("cls");
+  Object.entries(CLASSES).forEach(([k,v])=>{
+    const b=document.createElement("button"); b.dataset.k=k;
+    b.innerHTML='<svg viewBox="0 0 64 64">'+v.icon+'</svg><span>'+v.label+'</span>';
+    b.onclick=()=>{S.cls=k;sync();}; c.appendChild(b);
+  });
+  $("gender").querySelectorAll("button").forEach(b=>b.onclick=()=>{S.gender=b.dataset.v;sync();});
+  const stepper=(id,key,n)=>$(id).querySelectorAll("button").forEach(b=>b.onclick=()=>{S[key]=(S[key]+ +b.dataset.d+n)%n;sync();});
+  stepper("hair","hair",HAIR_N); stepper("face","face",FACE_N);
+  const sw=(id,list,key)=>list.forEach(col=>{const b=document.createElement("button");b.style.background=col;b.dataset.c=col;b.setAttribute("aria-label",col);b.onclick=()=>{S[key]=col;sync();};$(id).appendChild(b);});
+  sw("skin",SKINS,"skin"); sw("hcol",HAIRS,"hcol");
+  const box=$("stats");
+  STATS.forEach(([k,label,eff])=>{
+    const d=document.createElement("div"); d.className="stat";
+    d.innerHTML='<div class="h"><span>'+label+'</span><small>'+eff+'</small></div><div class="r"><input type="range" min="0" max="'+TOTAL+'" step="1" value="0" id="r_'+k+'"><input type="number" min="0" max="'+TOTAL+'" value="0" id="n_'+k+'"></div>';
+    box.appendChild(d);
+    const set=v=>{ v=Math.max(0,Math.min(parseInt(v)||0,S.stats[k]+TOTAL-used())); S.stats[k]=v; sync(false); };
+    $("r_"+k).oninput=e=>set(e.target.value);
+    $("n_"+k).onchange=e=>set(e.target.value);
+  });
+  $("even").onclick=()=>{STATS.forEach(([k])=>S.stats[k]=TOTAL/5);sync(false);};
+  $("reset").onclick=()=>{STATS.forEach(([k])=>S.stats[k]=0);sync(false);};
+}
+function sync(redraw=true){
+  document.querySelectorAll("#cls button").forEach(b=>b.classList.toggle("on",b.dataset.k===S.cls));
+  document.querySelectorAll("#gender button").forEach(b=>b.classList.toggle("on",b.dataset.v===S.gender));
+  $("hair").querySelector("b").textContent=S.hair+1; $("face").querySelector("b").textContent=S.face+1;
+  document.querySelectorAll("#skin button").forEach(b=>b.classList.toggle("on",b.dataset.c===S.skin));
+  document.querySelectorAll("#hcol button").forEach(b=>b.classList.toggle("on",b.dataset.c===S.hcol));
+  STATS.forEach(([k])=>{$("r_"+k).value=S.stats[k];$("n_"+k).value=S.stats[k];});
+  $("left").textContent=TOTAL-used();
+  if(redraw) rebuild();
+}
+
+/* ---------- Save ---------- */
+async function save(){
+  const msg=$("msg"), btn=$("save"), name=$("cname").value.trim();
+  if(!/^[A-Za-z0-9_ ]{2,16}$/.test(name)) return showMsg(msg,"Name must be 2-16 letters, numbers, spaces or underscores.","err");
+  if(used()!==TOTAL) return showMsg(msg,"Spend all "+TOTAL+" attribute points first ("+(TOTAL-used())+" left).","err");
+  btn.disabled=true; showMsg(msg,"Saving...");
+  const { data:ex, error:e1 } = await db.from("characters").select("slot");
+  if(e1){ btn.disabled=false; return showMsg(msg,e1.message,"err"); }
+  const taken=(ex||[]).map(r=>r.slot), slot=[1,2,3].find(n=>!taken.includes(n));
+  if(!slot){ btn.disabled=false; return showMsg(msg,"All 3 slots are full. Delete a character first.","err"); }
+  const { error } = await db.from("characters").insert({
+    user_id:session.user.id, slot, name, class:S.cls, gender:S.gender,
+    hair_style:S.hair, face:S.face, skin_color:S.skin, hair_color:S.hcol, ...S.stats
+  });
+  btn.disabled=false;
+  if(error) return showMsg(msg, error.code==="23505" ? "That name is already taken." : error.message, "err");
+  location.href="landing.html";
+}
+
+let session;
+(async()=>{
+  session = await requireSession(); if(!session) return;
+  buildUI(); sync();
+  $("save").onclick=save;
+})();
+</script>
+</body></html>
