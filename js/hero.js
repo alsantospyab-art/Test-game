@@ -140,3 +140,26 @@ function gearFromRows(rows){
   (rows || []).forEach(r => { if (r.items) g[r.slot] = { tier: r.items.tier, color: r.items.color }; });
   return g;
 }
+
+// One-shot attack poses. kind: slash | bash | shoot | cast. p = progress 0..1.
+// Call right after the normal idle/move animation each frame while the attack plays.
+function animateCast(h, kind, p){
+  const U = h.userData, L = (a,b,t) => a + (b-a) * Math.max(0, Math.min(1, t));
+  if (kind === "slash") {
+    U.aR.rotation.x = p < .3 ? L(-1,-2.3,p/.3) : L(-2.3,-.5,(p-.3)/.3);
+    U.aR.rotation.z = .1; U.aL.rotation.x = -.6; U.aL.rotation.z = -.3;
+    U.weapon.rotation.x = 1.6; h.rotation.x = (p > .3 && p < .7) ? .2 : 0;
+  } else if (kind === "bash") {
+    const e = Math.min(1, p/.35);
+    U.aL.rotation.x = L(-.6,-1.5,e); U.aR.rotation.x = L(-.6,-1.5,e); U.aL.rotation.z = -.1; U.aR.rotation.z = .1;
+    U.weapon.rotation.x = .9 - U[U.wArm].rotation.x; h.rotation.x = .25 * Math.sin(p*Math.PI);
+  } else if (kind === "shoot") {
+    U.aL.rotation.x = -1.5; U.aL.rotation.z = -.05; U.aR.rotation.x = -1.3;
+    U.aR.rotation.z = p < .5 ? L(.5,.9,p/.5) : L(.9,.3,(p-.5)/.15);
+    U.weapon.rotation.x = -U[U.wArm].rotation.x; h.rotation.x = 0;
+  } else {
+    U.aR.rotation.x = p < .4 ? L(-.8,-1.9,p/.4) : L(-1.9,-1.2,(p-.4)/.6);
+    U.aL.rotation.x = -1.2; U.aL.rotation.z = -.25; U.aR.rotation.z = .2;
+    U.weapon.rotation.x = .5 - U[U.wArm].rotation.x; h.rotation.x = -.1 * Math.sin(p*Math.PI);
+  }
+}
