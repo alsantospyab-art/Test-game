@@ -32,7 +32,7 @@ async function handleRegister(e) {
   btn.disabled = true; showMsg(msg, "Creating account...");
   const { data, error } = await db.auth.signUp({
     email, password,
-    options: { data: { username, first_name: v("first_name"), last_name: v("last_name"), mobile, accepted_terms: true } }
+    options: { emailRedirectTo: new URL("index.html", location.href).href, data: { username, first_name: v("first_name"), last_name: v("last_name"), mobile, accepted_terms: true } }
   });
   btn.disabled = false;
   if (error) {
