@@ -61,6 +61,39 @@ function buildHero(o){
     hands.R.add(holder);
     g.add(M(new THREE.ConeGeometry(.34,.9,16,1,true), new THREE.MeshStandardMaterial({color:CLOTH.mage,side:THREE.DoubleSide,roughness:.75}), 0,.5,0));
   }
+  // ---- equipment (o.gear = { slot: {tier, color} }) ----
+  const G = o.gear || {};
+  const gm = (it, extra) => new THREE.MeshStandardMaterial(Object.assign({ color: it.color, roughness: .5, metalness: .35 }, extra || {}));
+  if (G.armor) {
+    const am = gm(G.armor);
+    g.add(M(cyl(sw*.9+.03, (fem?.17:.24)+.03, .72, 16), am, 0,1.4,0));
+    if (G.armor.tier >= 2) { [-1,1].forEach(s => g.add(M(new THREE.SphereGeometry(.15,12,10), am, s*(sw+.02),1.68,0))); g.add(M(cyl(fem?.2:.27, fem?.2:.27, .07, 16), gold, 0,1.08,0)); }
+  }
+  if (G.helmet) {
+    const hm = gm(G.helmet);
+    head.add(M(new THREE.SphereGeometry(.245,20,12,0,Math.PI*2,0,Math.PI*.42), hm, 0,.02,-.01));
+    if (G.helmet.tier >= 2) head.add(M(new THREE.BoxGeometry(.04,.16,.03), hm, 0,.06,.235));
+    if (G.helmet.tier >= 3) head.add(M(new THREE.ConeGeometry(.05,.3,6), gold, 0,.32,0));
+  }
+  if (G.gloves) {
+    const gl = gm(G.gloves);
+    ["L","R"].forEach(k => { hands[k].add(M(new THREE.SphereGeometry(.1,10,8), gl)); U["a"+k].add(M(cyl(.08,.075,.24,10), gl, 0,-.55,0)); });
+  }
+  if (G.pants) {
+    const pm = gm(G.pants);
+    g.add(M(cyl(fem?.185:.255, hip+.03, .32, 16), pm, 0,.98,0));
+    [U.lL,U.lR].forEach(l => l.add(M(cyl(.105,.09,.8,10), pm, 0,-.45,0)));
+  }
+  if (G.boots) {
+    const bm = gm(G.boots);
+    [U.lL,U.lR].forEach(l => { l.add(M(new THREE.BoxGeometry(.17,.14,.3), bm, 0,-.82,.06)); l.add(M(cyl(.105,.1,.28,10), bm, 0,-.68,0)); });
+  }
+  if (G.weapon) {
+    const w = G.weapon; holder.scale.setScalar(1 + (w.tier-1)*.12);
+    if (o.cls === "warrior") holder.children[0].material = gm(w, { metalness:.7, roughness:.3 });
+    else if (o.cls === "archer") holder.children[0].children[0].material = gm(w);
+    else { holder.children[0].material = gm(w); holder.children[1].material = new THREE.MeshStandardMaterial({ color:w.color, emissive:w.color, emissiveIntensity:.8 }); }
+  }
   const P = POSES[o.cls].idle;
   ["aL","aR","lL","lR"].forEach(n => { U[n].rotation.x = P[n][0]; U[n].rotation.z = P[n][1]; });
   U.wCur = P.w; holder.rotation.x = P.w;
@@ -99,4 +132,11 @@ function animateMove(h, speed, t, dt){
   U.weapon.rotation.x = U.wCur - U[U.wArm].rotation.x;
   h.position.y = Math.abs(s) * .05 * Math.min(1, speed/5);
   h.rotation.x += ((run ? .18 : .05) - h.rotation.x) * k;
+}
+
+// Turn database rows (character_items joined with items) into the gear map buildHero expects
+function gearFromRows(rows){
+  const g = {};
+  (rows || []).forEach(r => { if (r.items) g[r.slot] = { tier: r.items.tier, color: r.items.color }; });
+  return g;
 }
