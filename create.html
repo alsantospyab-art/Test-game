@@ -70,6 +70,7 @@
   </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="js/hero.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="js/config.js"></script>
 <script src="js/auth.js"></script>
@@ -108,56 +109,8 @@ view.addEventListener("pointerdown",e=>{dragging=true;lastX=e.clientX;view.setPo
 view.addEventListener("pointermove",e=>{if(dragging){spin+=(e.clientX-lastX)*0.012;lastX=e.clientX;}});
 view.addEventListener("pointerup",()=>{dragging=false;view.style.cursor="grab";});
 
-function mesh(geo,mat,x,y,z){const m=new THREE.Mesh(geo,mat);m.position.set(x||0,y||0,z||0);return m;}
-function buildHero(o){
-  const g = new THREE.Group(), fem = o.gender==="female";
-  const mat = c => new THREE.MeshStandardMaterial({color:c,roughness:0.75});
-  const skin = mat(o.skin), cloth = mat(CLASSES[o.cls].cloth), dark = mat(0x1a1424), gold = mat(0xd8b45a), hairM = mat(o.hcol);
-  const sw = fem?0.3:0.38, hip = fem?0.27:0.23;
-  g.add(mesh(new THREE.CylinderGeometry(sw*0.9,fem?0.17:0.24,0.7,16),cloth,0,1.4,0));          // torso
-  g.add(mesh(new THREE.CylinderGeometry(fem?0.17:0.24,hip,0.3,16),cloth,0,0.98,0));            // hips
-  [-1,1].forEach(s=>{
-    g.add(mesh(new THREE.CylinderGeometry(0.09,0.075,0.85,10),dark,s*0.12,0.45,0));            // legs
-    g.add(mesh(new THREE.BoxGeometry(0.14,0.1,0.26),gold,s*0.12,0.05,0.05));                   // boots
-    const arm = mesh(new THREE.CylinderGeometry(0.065,0.055,0.7,10),skin,s*(sw+0.06),1.3,0);   // arms
-    arm.rotation.z = s*0.12; g.add(arm);
-    g.add(mesh(new THREE.SphereGeometry(0.08,10,8),skin,s*(sw+0.1),0.94,0.02));                // hands
-    g.add(mesh(new THREE.SphereGeometry(o.cls==="warrior"?0.14:0.09,12,10),o.cls==="warrior"?gold:cloth,s*(sw+0.02),1.68,0)); // shoulders
-  });
-  g.add(mesh(new THREE.CylinderGeometry(0.07,0.08,0.12,10),skin,0,1.78,0));                    // neck
-  const head = new THREE.Group(); head.position.set(0,1.97,0); g.add(head);
-  head.add(mesh(new THREE.SphereGeometry(0.2,20,16),skin));
-  [-1,1].forEach(s=>{
-    const eye = mesh(new THREE.SphereGeometry(o.face===2?0.032:0.024,8,8),mat(0x120c1c),s*(o.face===1?0.065:0.08),0.02,0.18);
-    if(o.face===1) eye.scale.y=0.5; head.add(eye);
-    if(o.face===2){ const b=mesh(new THREE.BoxGeometry(0.07,0.012,0.01),hairM,s*0.08,0.075,0.185); b.rotation.z=-s*0.25; head.add(b); }
-  });
-  head.add(mesh(new THREE.BoxGeometry(0.06,0.012,0.01),mat(0x8a3b3b),0,-0.07,0.19));          // mouth
-  const cap = mesh(new THREE.SphereGeometry(0.215,20,12,0,Math.PI*2,0,Math.PI*0.55),hairM,0,0.02,-0.01); head.add(cap);
-  if(o.hair===1) head.add(mesh(new THREE.BoxGeometry(0.4,0.6,0.14),hairM,0,-0.2,-0.14));
-  if(o.hair===2){ head.add(mesh(new THREE.SphereGeometry(0.09,10,8),hairM,0,0.08,-0.22)); head.add(mesh(new THREE.CylinderGeometry(0.06,0.02,0.45,8),hairM,0,-0.12,-0.25)); }
-  if(o.hair===3) for(let i=0;i<5;i++){ const c=mesh(new THREE.ConeGeometry(0.05,0.2,6),hairM,(i-2)*0.075,0.25,0); c.rotation.z=(i-2)*-0.25; head.add(c); }
-  // class gear
-  if(o.cls==="warrior"){
-    const sw1 = new THREE.Group(); sw1.position.set(sw+0.16,0.94,0.12);
-    sw1.add(mesh(new THREE.BoxGeometry(0.07,0.95,0.02),mat(0xcfd6e6),0,0.5,0));
-    sw1.add(mesh(new THREE.BoxGeometry(0.28,0.05,0.05),gold,0,0.02,0));
-    sw1.rotation.x=0.15; g.add(sw1);
-  } else if(o.cls==="archer"){
-    const bow = mesh(new THREE.TorusGeometry(0.5,0.018,6,20,Math.PI),mat(0x7a4a21),-(sw+0.16),0.96,0.1); bow.rotation.z=-Math.PI/2; g.add(bow);
-    g.add(mesh(new THREE.CylinderGeometry(0.004,0.004,1,4),mat(0xdddddd),-(sw+0.16),0.96,0.1));
-    g.add(mesh(new THREE.BoxGeometry(0.14,0.5,0.1),mat(0x5a3a1c),0.1,1.4,-0.24));
-  } else {
-    const staff = new THREE.Group(); staff.position.set(sw+0.16,0.94,0.1);
-    staff.add(mesh(new THREE.CylinderGeometry(0.025,0.03,1.7,8),mat(0x6a4a2a),0,0.75,0));
-    staff.add(mesh(new THREE.SphereGeometry(0.1,12,10),new THREE.MeshStandardMaterial({color:0x66ccff,emissive:0x2288dd,emissiveIntensity:0.8}),0,1.65,0));
-    g.add(staff);
-    g.add(mesh(new THREE.ConeGeometry(0.34,0.9,16,1,true),cloth,0,0.5,0));
-  }
-  return g;
-}
 function rebuild(){
-  if(hero){ scene.remove(hero); hero.traverse(n=>{ if(n.geometry) n.geometry.dispose(); if(n.material) n.material.dispose(); }); }
+  if(hero){ scene.remove(hero); disposeHero(hero); }
   hero = buildHero(S); hero.rotation.y = spin; scene.add(hero);
 }
 let t0 = performance.now();
