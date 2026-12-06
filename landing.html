@@ -10,10 +10,9 @@
   .top h1{margin:0;font-size:26px}
   .top button{background:none;border:1px solid var(--line);color:var(--mute);padding:8px 14px;border-radius:6px;cursor:pointer;font:inherit}
   .slots{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-  .slot{background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:260px;padding:20px 16px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px;cursor:default;font:inherit;color:var(--text)}
+  .slot{background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:260px;padding:20px 16px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px;font:inherit;color:var(--text)}
   .slot.filled{cursor:pointer}
-  .slot.filled:hover{border-color:#6b5aa8}
-  .slot.sel{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+  .slot.filled:hover{border-color:var(--gold)}
   .slot svg{width:64px;height:64px;stroke:var(--gold);fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;margin-bottom:8px}
   .slot .nm{font-family:"Cinzel",serif;font-size:20px}
   .slot .meta{color:var(--mute);font-size:13px}
@@ -22,7 +21,38 @@
   .create{display:block;width:100%;max-width:320px;margin:26px auto 0;text-align:center;text-decoration:none;padding:13px;border-radius:6px;background:linear-gradient(#e6c776,#b8903a);color:#1a1205;font-weight:600}
   .create.off{opacity:.45;pointer-events:none}
   .hint{text-align:center;color:var(--mute);font-size:13px;margin-top:10px;min-height:18px}
-  @media(max-width:640px){.slots{grid-template-columns:1fr}.slot{min-height:150px}}
+  /* ----- Stage (selected character) ----- */
+  #stage{position:fixed;inset:0;z-index:50;background:radial-gradient(ellipse at 50% 35%,#34257a 0%,#120d2b 55%,#07050f 100%);opacity:0;visibility:hidden;transition:opacity .5s,visibility .5s}
+  #stage.on{opacity:1;visibility:visible}
+  #sv{position:absolute;inset:0}
+  #sv canvas{display:block}
+  #back{position:absolute;top:16px;left:16px;background:rgba(13,11,26,.7);border:1px solid var(--line);color:var(--text);padding:9px 14px;border-radius:6px;cursor:pointer;font:inherit}
+  #info{position:absolute;top:16px;right:16px;width:270px;background:rgba(22,18,40,.82);border:1px solid var(--line);border-radius:10px;padding:16px}
+  #info h2{font-family:"Cinzel",serif;margin:0;font-size:22px;color:var(--gold)}
+  #info .meta{color:var(--mute);font-size:13px;margin:2px 0 12px}
+  #info .row2{display:flex;justify-content:space-between;font-size:14px;padding:4px 0;border-top:1px solid var(--line)}
+  #info .row2 b{color:var(--gold)}
+  #bottom{position:absolute;left:0;right:0;bottom:28px;text-align:center}
+  #startBtn{width:240px;padding:15px;border:0;border-radius:6px;background:linear-gradient(#e6c776,#b8903a);color:#1a1205;font:700 17px "Cinzel",serif;cursor:pointer}
+  #startBtn:disabled{opacity:.6;cursor:wait}
+  #stageMsg{color:var(--err);font-size:13px;margin-top:10px;min-height:18px}
+  /* ----- Loading + warp ----- */
+  #loader{position:fixed;inset:0;z-index:100;background:#07050f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;opacity:0;visibility:hidden;transition:opacity .4s,visibility .4s;overflow:hidden}
+  #loader.on{opacity:1;visibility:visible}
+  #loader h2{font-family:"Cinzel",serif;color:var(--gold);margin:0;font-size:26px;z-index:2}
+  #bar{width:min(420px,80vw);height:8px;border:1px solid var(--line);border-radius:6px;overflow:hidden;z-index:2}
+  #bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#b8903a,#f3dc9a)}
+  #tip{color:var(--mute);font-size:14px;z-index:2;text-align:center;padding:0 20px}
+  #ring{position:absolute;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,transparent 40%,rgba(120,90,255,.55) 60%,transparent 72%);animation:pulse 1.6s ease-in-out infinite}
+  #loader.warp #ring{animation:warp .8s ease-in forwards}
+  #loader.warp h2,#loader.warp #bar,#loader.warp #tip{opacity:0;transition:opacity .2s}
+  #flash{position:absolute;inset:0;background:#fff;opacity:0}
+  #loader.warp #flash{animation:flash .8s ease-in forwards}
+  @keyframes pulse{50%{transform:scale(1.15);opacity:.7}}
+  @keyframes warp{to{transform:scale(18);opacity:1}}
+  @keyframes flash{60%{opacity:0}100%{opacity:1}}
+  @media(max-width:640px){.slots{grid-template-columns:1fr}.slot{min-height:150px}#info{left:16px;right:16px;width:auto;top:64px;padding:12px}#info .row2{display:inline-flex;gap:6px;margin-right:12px;border:0}}
+  @media(prefers-reduced-motion:reduce){#ring,#loader.warp #ring{animation:none}}
 </style>
 </head><body>
 <div class="wrap">
@@ -31,6 +61,18 @@
   <a class="create" id="create" href="create.html">Create character</a>
   <div class="hint" id="hint" role="status"></div>
 </div>
+
+<div id="stage" aria-hidden="true">
+  <div id="sv"></div>
+  <button id="back">Back</button>
+  <div id="info"><h2 id="iName"></h2><div class="meta" id="iMeta"></div><div id="iStats"></div></div>
+  <div id="bottom"><button id="startBtn">Start</button><div id="stageMsg" role="status"></div></div>
+</div>
+
+<div id="loader"><div id="ring"></div><h2>Entering the world</h2><div id="bar"><i></i></div><div id="tip"></div><div id="flash"></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="js/hero.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="js/config.js"></script>
 <script src="js/auth.js"></script>
@@ -40,19 +82,18 @@ const ICONS = {
   archer:  '<path d="M20 10 Q50 32 20 54 M20 10 L20 54 M12 32 H48 M42 26 L48 32 L42 38"/>',
   mage:    '<path d="M16 54 L40 22 M44 10 a8 8 0 1 0 0.1 0 M36 20 L44 28"/>'
 };
-const LABEL = { warrior: "Warrior", archer: "Archer", mage: "Mage" };
-let session, chars = [], selected = null;
+const LABEL = { warrior:"Warrior", archer:"Archer", mage:"Mage" };
+const STATS = [["vitality","Vitality"],["might","Might"],["agility","Agility"],["defense","Defense"],["luck","Luck"]];
+const TIPS = ["Tip: Spend points on Vitality to survive longer.","Tip: Agility makes your character act faster.","Tip: Luck raises your critical hit chance.","Tip: Equip a full suit to boost your defense."];
+let session, chars = [], cur = null;
 const $ = id => document.getElementById(id);
 
+/* ---------- Slots ---------- */
 function slotEl(n) {
   const c = chars.find(x => x.slot === n);
-  const el = document.createElement(c ? "div" : "div");
+  const el = document.createElement("div");
   el.className = "slot" + (c ? " filled" : "");
-  if (!c) {
-    const t = document.createElement("div"); t.className = "none"; t.textContent = "None";
-    el.appendChild(t); return el;
-  }
-  if (c.id === selected) el.classList.add("sel");
+  if (!c) { const t = document.createElement("div"); t.className = "none"; t.textContent = "None"; el.appendChild(t); return el; }
   el.tabIndex = 0;
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("viewBox", "0 0 64 64"); svg.innerHTML = ICONS[c.class];
@@ -62,33 +103,106 @@ function slotEl(n) {
   const del = document.createElement("button"); del.className = "del"; del.textContent = "Delete";
   del.onclick = ev => { ev.stopPropagation(); removeChar(c); };
   el.append(svg, nm, meta, del);
-  const pick = () => { selected = c.id; render(); $("hint").textContent = c.name + " selected. Zoom and Start come in Part 4."; };
-  el.onclick = pick; el.onkeydown = e => { if (e.key === "Enter") pick(); };
+  el.onclick = () => openStage(c);
+  el.onkeydown = e => { if (e.key === "Enter") openStage(c); };
   return el;
 }
-
 function render() {
   const box = $("slots"); box.innerHTML = "";
   [1, 2, 3].forEach(n => box.appendChild(slotEl(n)));
   const full = chars.length >= 3;
   $("create").classList.toggle("off", full);
-  if (full && !selected) $("hint").textContent = "All 3 slots are used. Delete a character to make a new one.";
+  $("hint").textContent = full ? "All 3 slots are used. Delete a character to make a new one."
+    : chars.length ? "Click a character to select it." : "You have no characters yet. Create your first one.";
 }
-
 async function removeChar(c) {
   if (!confirm("Delete " + c.name + "? This cannot be undone.")) return;
   const { error } = await db.from("characters").delete().eq("id", c.id);
   if (error) { $("hint").textContent = "Could not delete: " + error.message; return; }
-  chars = chars.filter(x => x.id !== c.id);
-  if (selected === c.id) selected = null;
-  $("hint").textContent = ""; render();
+  chars = chars.filter(x => x.id !== c.id); render();
+}
+
+/* ---------- Stage: zoom + ready-to-fight ---------- */
+let R, SC, CM, hero = null, running = false, tStart = 0, tPrev = 0, dist = 3.9;
+function initStage() {
+  R = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  R.setPixelRatio(Math.min(devicePixelRatio, 2));
+  $("sv").appendChild(R.domElement);
+  SC = new THREE.Scene(); CM = new THREE.PerspectiveCamera(35, 1, 0.1, 60);
+  SC.add(new THREE.HemisphereLight(0xcfd8ff, 0x2a1d56, 0.9));
+  const key = new THREE.DirectionalLight(0xffffff, 1); key.position.set(2, 4, 4); SC.add(key);
+  const rim = new THREE.DirectionalLight(0x9a7bff, 1); rim.position.set(-3, 2, -3); SC.add(rim);
+  const plat = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.4, 0.08, 48), new THREE.MeshStandardMaterial({ color: 0x2a2150 }));
+  plat.position.y = -0.05; SC.add(plat);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.2, 0.02, 8, 64), new THREE.MeshStandardMaterial({ color: 0xd8b45a, emissive: 0xd8b45a, emissiveIntensity: 0.7 }));
+  ring.rotation.x = Math.PI / 2; ring.position.y = 0.0; SC.add(ring);
+  addEventListener("resize", fit);
+}
+function fit() {
+  if (!R) return;
+  R.setSize(innerWidth, innerHeight); CM.aspect = innerWidth / innerHeight; CM.updateProjectionMatrix();
+  dist = CM.aspect < 0.8 ? 6.2 : 3.9;
+}
+function openStage(c) {
+  cur = c;
+  if (!R) initStage();
+  fit();
+  if (hero) { SC.remove(hero); disposeHero(hero); }
+  hero = buildHero({ cls: c.class, gender: c.gender, hair: c.hair_style, face: c.face, skin: c.skin_color, hcol: c.hair_color });
+  SC.add(hero);
+  $("iName").textContent = c.name;
+  $("iMeta").textContent = "Lv " + c.level + " " + LABEL[c.class] + " (" + (c.gender === "male" ? "Male" : "Female") + ")";
+  const box = $("iStats"); box.innerHTML = "";
+  STATS.forEach(([k, label]) => {
+    const r = document.createElement("div"); r.className = "row2";
+    const a = document.createElement("span"); a.textContent = label;
+    const b = document.createElement("b"); b.textContent = c[k];
+    r.append(a, b); box.appendChild(r);
+  });
+  $("stageMsg").textContent = ""; $("startBtn").disabled = false;
+  $("stage").classList.add("on"); $("stage").setAttribute("aria-hidden", "false");
+  running = true; tStart = tPrev = performance.now(); requestAnimationFrame(frame);
+}
+function closeStage() {
+  running = false; $("stage").classList.remove("on"); $("stage").setAttribute("aria-hidden", "true");
+}
+function frame(now) {
+  if (!running) return;
+  requestAnimationFrame(frame);
+  const t = (now - tStart) / 1000, dt = Math.min((now - tPrev) / 1000, 0.1); tPrev = now;
+  const e = 1 - Math.pow(1 - Math.min(t / 1.3, 1), 3);               // zoom easing
+  CM.position.set(0, 2.8 + (1.45 - 2.8) * e, 9.5 + (dist - 9.5) * e);
+  CM.lookAt(0, 1.1, 0);
+  hero.rotation.y = 2.2 * (1 - e) + 0.2 * e + Math.sin(t * 0.6) * 0.06;
+  animateHero(hero, t > 0.9 ? "fight" : "idle", t, dt);
+  R.render(SC, CM);
+}
+
+/* ---------- Start: loading screen + warp ---------- */
+async function startGame() {
+  const btn = $("startBtn"); btn.disabled = true; $("stageMsg").textContent = "";
+  let ok = false;
+  try { ok = (await fetch("game.html", { method: "HEAD", cache: "no-store" })).ok; } catch (e) {}
+  if (!ok) { $("stageMsg").textContent = "The map (game.html) is not built yet. It comes in Part 5."; btn.disabled = false; return; }
+  sessionStorage.setItem("charId", cur.id);
+  const L = $("loader"), bar = L.querySelector("#bar i");
+  $("tip").textContent = TIPS[Math.floor(Math.random() * TIPS.length)];
+  L.classList.add("on");
+  const t0 = performance.now(), D = 2600;
+  (function step(now) {
+    const p = Math.min((now - t0) / D, 1);
+    bar.style.width = (p * 100) + "%";
+    if (p < 1) return requestAnimationFrame(step);
+    L.classList.add("warp");
+    setTimeout(() => { location.href = "game.html?char=" + encodeURIComponent(cur.id); }, 800);
+  })(t0);
 }
 
 (async () => {
   session = await requireSession(); if (!session) return;
   const [p, c] = await Promise.all([
     db.from("profiles").select("username").eq("id", session.user.id).single(),
-    db.from("characters").select("id,slot,name,class,gender,level").order("slot")
+    db.from("characters").select("id,slot,name,class,gender,level,hair_style,face,skin_color,hair_color,vitality,might,agility,defense,luck").order("slot")
   ]);
   $("hello").textContent = "Hello, " + (p.data ? p.data.username : session.user.email);
   if (c.error) $("hint").textContent = "Could not load characters: " + c.error.message;
@@ -96,5 +210,10 @@ async function removeChar(c) {
   render();
 })();
 $("out").addEventListener("click", logout);
+$("back").addEventListener("click", closeStage);
+$("startBtn").addEventListener("click", startGame);
+addEventListener("keydown", e => { if (e.key === "Escape" && running) closeStage(); });
+// if the player comes back from the game via the browser back button, restore the page state
+addEventListener("pageshow", e => { if (e.persisted) { $("loader").classList.remove("on", "warp"); } });
 </script>
 </body></html>
