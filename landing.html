@@ -143,12 +143,18 @@ function fit() {
   R.setSize(innerWidth, innerHeight); CM.aspect = innerWidth / innerHeight; CM.updateProjectionMatrix();
   dist = CM.aspect < 0.8 ? 6.2 : 3.9;
 }
-function openStage(c) {
+async function openStage(c) {
   cur = c;
   if (!R) initStage();
   fit();
   if (hero) { SC.remove(hero); disposeHero(hero); }
-  hero = buildHero({ cls: c.class, gender: c.gender, hair: c.hair_style, face: c.face, skin: c.skin_color, hcol: c.hair_color });
+  let gear = {};
+  try {
+    const { data } = await db.from("character_items").select("slot,items(tier,color)").eq("character_id", c.id).eq("equipped", true);
+    gear = gearFromRows(data);
+  } catch (e) {}
+  if (cur !== c) return;
+  hero = buildHero({ cls: c.class, gender: c.gender, hair: c.hair_style, face: c.face, skin: c.skin_color, hcol: c.hair_color, gear });
   SC.add(hero);
   $("iName").textContent = c.name;
   $("iMeta").textContent = "Lv " + c.level + " " + LABEL[c.class] + " (" + (c.gender === "male" ? "Male" : "Female") + ")";
