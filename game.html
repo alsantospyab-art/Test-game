@@ -22,13 +22,37 @@
   #runbtn{display:none;bottom:60px;right:30px;width:80px;height:80px;border-radius:50%;background:var(--panel);border:2px solid var(--gold);color:var(--gold);font:600 15px "Inter",sans-serif}
   #runbtn.on{background:var(--gold);color:#1a1205}
   @media(pointer:coarse){#joy,#runbtn{display:block}#help{display:none}}
+  #invbtn{top:56px;right:14px;background:var(--panel);border:1px solid var(--gold);color:var(--gold);border-radius:8px;padding:9px 14px;cursor:pointer;font:inherit}
+  #inv{display:none;top:100px;right:14px;width:380px;max-height:calc(100% - 120px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;touch-action:pan-y}
+  #inv.open{display:block}
+  #inv h3{font-family:"Cinzel",serif;color:var(--gold);margin:0 0 8px;font-size:16px}
+  .eq,.bag{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .eq{margin-bottom:12px}
+  .eqs,.it{padding:8px;border:1px solid var(--line);border-radius:6px;background:#0f0c1f;color:var(--text);font:inherit;font-size:12px;cursor:pointer;text-align:left}
+  .eqs{display:flex;align-items:center;gap:8px}
+  .eqs:disabled{cursor:default;opacity:.7}
+  .eqs:not(:disabled):hover,.it:hover{border-color:var(--gold)}
+  .eqs small{display:block;color:var(--mute);font-size:10px}
+  .dot{display:inline-block;width:12px;height:12px;border-radius:50%;flex:none;border:1px solid rgba(255,255,255,.4)}
+  .it b{display:flex;gap:6px;align-items:center;font-size:12px;margin-bottom:3px}
+  .it span{color:var(--mute);font-size:11px}
+  .chips{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}
+  .chips button{background:none;border:1px solid var(--line);color:var(--mute);border-radius:12px;padding:3px 9px;font-size:12px;cursor:pointer}
+  .chips button.on{border-color:var(--gold);color:var(--gold)}
+  .tot{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;font-size:13px;margin-bottom:12px}
+  .tot span:nth-child(even){text-align:right}
+  .tot em{color:#7be0a4;font-style:normal;font-size:11px}
+  #invmsg{font-size:12px;color:#ff7a7a;min-height:16px;margin-top:6px}
+  @media(max-width:700px){#inv{left:8px;right:8px;width:auto}}
 </style>
 </head><body>
 <div id="who" class="hud"><b id="wn">...</b><span id="wm"></span></div>
 <button id="exit" class="hud">Characters</button>
-<div id="help" class="hud">WASD or arrows to move, Shift to run, drag to look, scroll to zoom</div>
+<div id="help" class="hud">WASD to move, Shift to run, drag to look, scroll to zoom, I for inventory</div>
 <div id="joy" class="hud"><div id="stick"></div></div>
 <button id="runbtn" class="hud">Run</button>
+<button id="invbtn" class="hud">Inventory (I)</button>
+<div id="inv" class="hud"><h3>Attributes</h3><div class="tot" id="tot"></div><h3>Equipment</h3><div class="eq" id="eq"></div><h3>Bag</h3><div class="chips" id="chips"></div><div class="bag" id="bag"></div><div id="invmsg"></div></div>
 <div id="boot"><div id="bootmsg">Loading world...</div></div>
 <div id="fade"></div>
 
@@ -193,6 +217,69 @@ function loop(now) {
 }
 requestAnimationFrame(loop);
 
+/* ---------- Inventory + equipment ---------- */
+const SLOTS = ["helmet","armor","gloves","pants","boots","weapon"];
+const SLOT_NAME = { helmet:"Helmet", armor:"Armor", gloves:"Gloves", pants:"Pants", boots:"Boots", weapon:"Weapon" };
+const BON = [["vitality","Vitality"],["might","Might"],["agility","Agility"],["defense","Defense"],["luck","Luck"]];
+let CH = null, inv = [], filter = "all";
+const invMsg = t => { $("invmsg").textContent = t || ""; };
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+function dot(c) { const d = el("i", "dot"); d.style.background = c; return d; }
+async function loadInv() {
+  const { data, error } = await db.from("character_items")
+    .select("id,item_id,slot,equipped,items(name,tier,color,class_req,vitality,might,agility,defense,luck)").eq("character_id", CH.id);
+  if (error) { inv = []; invMsg("Inventory not available: " + error.message); return; }
+  inv = data || [];
+}
+function rebuildHero() {
+  const old = hero;
+  hero = buildHero({ cls: CH.class, gender: CH.gender, hair: CH.hair_style, face: CH.face, skin: CH.skin_color, hcol: CH.hair_color, gear: gearFromRows(inv.filter(r => r.equipped)) });
+  hero.traverse(n => { if (n.isMesh) n.castShadow = true; });
+  player.add(hero);
+  if (old) { player.remove(old); disposeHero(old); }
+}
+function bonusText(it) { return BON.filter(([k]) => it[k]).map(([k, l]) => "+" + it[k] + " " + l.slice(0, 3)).join("  ") || "No bonus"; }
+function renderInv() {
+  const eqRows = inv.filter(r => r.equipped), tot = $("tot"); tot.innerHTML = "";
+  BON.forEach(([k, l]) => {
+    const b = eqRows.reduce((s, r) => s + (r.items[k] || 0), 0), v = el("span", "", String(CH[k] + b));
+    if (b) v.appendChild(el("em", "", " (+" + b + ")"));
+    tot.append(el("span", "", l), v);
+  });
+  const eq = $("eq"); eq.innerHTML = "";
+  SLOTS.forEach(s => {
+    const r = eqRows.find(x => x.slot === s), b = el("button", "eqs"), w = el("div");
+    if (r) { b.append(dot(r.items.color)); w.append(r.items.name, el("small", "", "Tap to remove")); b.onclick = () => unequip(r); }
+    else { b.append(dot("transparent")); w.append(SLOT_NAME[s], el("small", "", "Empty")); b.disabled = true; }
+    b.append(w); eq.appendChild(b);
+  });
+  const chips = $("chips"); chips.innerHTML = "";
+  ["all", ...SLOTS].forEach(f => { const b = el("button", f === filter ? "on" : "", f === "all" ? "All" : SLOT_NAME[f]); b.onclick = () => { filter = f; renderInv(); }; chips.appendChild(b); });
+  const bag = $("bag"); bag.innerHTML = "";
+  inv.filter(r => !r.equipped && (filter === "all" || r.slot === filter))
+    .sort((a, b) => SLOTS.indexOf(a.slot) - SLOTS.indexOf(b.slot) || a.items.tier - b.items.tier)
+    .forEach(r => {
+      const b = el("button", "it"), h = el("b");
+      h.append(dot(r.items.color), r.items.name);
+      b.append(h, el("span", "", SLOT_NAME[r.slot] + ": " + bonusText(r.items)));
+      b.onclick = () => equip(r); bag.appendChild(b);
+    });
+  if (!bag.children.length) bag.appendChild(el("span", "", inv.length ? "Nothing here." : "Bag is empty."));
+}
+async function equip(r) {
+  invMsg(""); const { error } = await db.rpc("equip_item", { p_ci: r.id });
+  if (error) return invMsg(error.message);
+  inv.forEach(x => { if (x.slot === r.slot) x.equipped = false; }); r.equipped = true; rebuildHero(); renderInv();
+}
+async function unequip(r) {
+  invMsg(""); const { error } = await db.rpc("unequip_item", { p_ci: r.id });
+  if (error) return invMsg(error.message);
+  r.equipped = false; rebuildHero(); renderInv();
+}
+function toggleInv() { $("inv").classList.toggle("open"); renderInv(); }
+$("invbtn").onclick = toggleInv;
+addEventListener("keydown", e => { if (e.code === "KeyI") toggleInv(); });
+
 /* ---------- Load the chosen character ---------- */
 (async () => {
   const fail = msg => { $("bootmsg").innerHTML = msg + '<br><br><a href="landing.html">Back to characters</a>'; };
@@ -201,9 +288,7 @@ requestAnimationFrame(loop);
   if (!id) return fail("No character selected.");
   const { data: c, error } = await db.from("characters").select("*").eq("id", id).single();
   if (error || !c) return fail("Could not load that character.");
-  hero = buildHero({ cls: c.class, gender: c.gender, hair: c.hair_style, face: c.face, skin: c.skin_color, hcol: c.hair_color });
-  hero.traverse(n => { if (n.isMesh) n.castShadow = true; });
-  player.add(hero); player.position.set(0, groundY(0, 3), 3);
+  CH = c; await loadInv(); rebuildHero(); player.position.set(0, groundY(0, 3), 3);
   speedMult = 1 + c.agility / 4000;               // Agility makes you a bit faster (up to +50%)
   $("wn").textContent = c.name;
   $("wm").textContent = "Lv " + c.level + " " + LABEL[c.class];
