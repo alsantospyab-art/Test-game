@@ -84,3 +84,19 @@ function animateHero(h, mode, t, dt){
 function disposeHero(h){
   h.traverse(n => { if (n.geometry) n.geometry.dispose(); if (n.material) n.material.dispose(); });
 }
+
+// Walking / running cycle. speed = units per second (about 3.5 walk, 7 run). Call every frame while moving.
+function animateMove(h, speed, t, dt){
+  const U = h.userData, k = Math.min(1, dt*14), run = speed > 5, P = POSES[U.cls].idle;
+  U.phase = (U.phase || 0) + dt * (3 + speed*0.95);
+  const s = Math.sin(U.phase), amp = Math.min(1, .3 + speed*.08), bend = run ? -.5 : 0;
+  const tg = { lL:[-s*amp,P.lL[1]], lR:[s*amp,P.lR[1]], aL:[s*amp*.9+bend,P.aL[1]], aR:[-s*amp*.9+bend,P.aR[1]] };
+  ["aL","aR","lL","lR"].forEach(n => {
+    U[n].rotation.x += (tg[n][0] - U[n].rotation.x) * k;
+    U[n].rotation.z += (tg[n][1] - U[n].rotation.z) * k;
+  });
+  U.wCur += (P.w - U.wCur) * k;
+  U.weapon.rotation.x = U.wCur - U[U.wArm].rotation.x;
+  h.position.y = Math.abs(s) * .05 * Math.min(1, speed/5);
+  h.rotation.x += ((run ? .18 : .05) - h.rotation.x) * k;
+}
