@@ -12,7 +12,6 @@
   #who{top:14px;left:14px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
   #who b{font-family:"Cinzel",serif;color:var(--gold);font-size:18px;display:block}
   #who span{font-size:12px;color:var(--mute)}
-  #exit{top:14px;right:14px;background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:9px 14px;cursor:pointer;font:inherit}
   #help{bottom:14px;left:50%;transform:translateX(-50%);background:var(--panel);border-radius:8px;padding:8px 14px;font-size:13px;color:var(--mute);white-space:nowrap}
   #boot{position:fixed;inset:0;z-index:20;background:#07050f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;transition:opacity .6s}
   #boot a{color:var(--gold)}
@@ -22,7 +21,6 @@
   #runbtn{display:none;bottom:60px;right:30px;width:80px;height:80px;border-radius:50%;background:var(--panel);border:2px solid var(--gold);color:var(--gold);font:600 15px "Inter",sans-serif}
   #runbtn.on{background:var(--gold);color:#1a1205}
   @media(pointer:coarse){#joy,#runbtn{display:block}#help{display:none}}
-  #invbtn{top:56px;right:14px;background:var(--panel);border:1px solid var(--gold);color:var(--gold);border-radius:8px;padding:9px 14px;cursor:pointer;font:inherit}
   #inv{display:none;top:100px;right:14px;width:380px;max-height:calc(100% - 120px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;touch-action:pan-y}
   #inv.open{display:block}
   #inv h3{font-family:"Cinzel",serif;color:var(--gold);margin:0 0 8px;font-size:16px}
@@ -56,14 +54,57 @@
   .pop.crit{color:#ffd54a;font-size:28px}
   @keyframes rise{to{transform:translate(-50%,-170%);opacity:0}}
   @media(pointer:coarse){#skills{left:auto;right:20px;bottom:150px;transform:none}}
+  #who{width:230px}
+  .bar{position:relative;height:16px;margin-top:6px;background:rgba(0,0,0,.6);border:1px solid #000;border-radius:8px;overflow:hidden}
+  .bar i{display:block;height:100%;width:100%;transition:width .15s}
+  .bar.hp i{background:linear-gradient(#ff6b6b,#c62f2f)}
+  .bar.mp i{background:linear-gradient(#6bb5ff,#2f5fc6)}
+  .bar em{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:600 11px "Inter",sans-serif;font-style:normal;color:#fff;text-shadow:0 1px 2px #000}
+  #icons{top:14px;right:14px;display:flex;gap:8px}
+  .ico{width:46px;height:46px;border-radius:50%;background:var(--panel);border:2px solid var(--gold);color:var(--gold);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+  .ico:hover{background:#2a2150}
+  .ico svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  #menu{position:absolute;top:56px;right:0;min-width:190px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px;display:none}
+  #menu.open{display:block}
+  #menu button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--text);padding:10px 12px;border-radius:6px;font:inherit;cursor:pointer}
+  #menu button:hover{background:#2a2150}
+  #menu .out{color:#ff9a9a}
+  #opts{inset:0;z-index:15;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.5)}
+  #opts.open{display:flex}
+  #opts .box{width:min(320px,90vw);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+  #opts h3{font-family:"Cinzel",serif;color:var(--gold);margin:0 0 10px}
+  #opts label{display:flex;justify-content:space-between;align-items:center;margin:10px 0;font-size:14px}
+  #opts button{margin-top:10px;width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:#0f0c1f;color:var(--text);font:inherit;cursor:pointer}
+  #opts button.main{border-color:var(--gold);color:var(--gold)}
+  #notice{position:fixed;z-index:8;left:50%;bottom:140px;transform:translateX(-50%);background:rgba(0,0,0,.65);padding:8px 14px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+  #notice.on{opacity:1}
+  #dead{position:fixed;inset:0;z-index:12;display:none;align-items:center;justify-content:center;background:rgba(80,0,0,.55);font:700 28px "Cinzel",serif;text-align:center;padding:20px}
+  #dead.on{display:flex}
+  #hurt{position:fixed;inset:0;z-index:9;pointer-events:none;background:radial-gradient(ellipse at center,transparent 45%,rgba(220,30,30,.65));opacity:0;transition:opacity .4s}
+  #hurt.on{opacity:1;transition:none}
+  .sk.nomp{opacity:.5}
+  .sk .mp{position:absolute;bottom:3px;right:6px;font:600 11px "Inter",sans-serif;color:#7ab8ff}
 </style>
 </head><body>
-<div id="who" class="hud"><b id="wn">...</b><span id="wm"></span></div>
-<button id="exit" class="hud">Characters</button>
+<div id="who" class="hud"><b id="wn">...</b><span id="wm"></span><div class="bar hp"><i id="hpf"></i><em id="hpt"></em></div><div class="bar mp"><i id="mpf"></i><em id="mpt"></em></div></div>
+<div id="icons" class="hud">
+  <button id="invbtn" class="ico" title="Inventory (I)" aria-label="Inventory"><svg viewBox="0 0 24 24"><path d="M6 8h12l1 12H5z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/><path d="M9 13h6"/></svg></button>
+  <button id="setbtn" class="ico" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+  <div id="menu"><button id="mChange">Change character</button><button id="mOpts">Options</button><button id="mOut" class="out">Log out</button></div>
+</div>
+<div id="opts" class="hud"><div class="box">
+  <h3>Options</h3>
+  <label>Shadows <input type="checkbox" id="oShadow"></label>
+  <label>Damage numbers <input type="checkbox" id="oPops"></label>
+  <label>Camera speed <input type="range" id="oSens" min="0.4" max="2" step="0.1"></label>
+  <h3 style="margin-top:16px">Testing</h3>
+  <button id="oHurt">Take 100 damage</button>
+  <button id="oClose" class="main">Close</button>
+</div></div>
+<div id="notice"></div><div id="dead">You were defeated.<br>Respawning...</div><div id="hurt"></div>
 <div id="help" class="hud">WASD to move, Shift to run, drag to look, scroll to zoom, 1 and 2 for skills, I for inventory</div>
 <div id="joy" class="hud"><div id="stick"></div></div>
 <button id="runbtn" class="hud">Run</button>
-<button id="invbtn" class="hud">Inventory (I)</button>
 <div id="inv" class="hud"><h3>Attributes</h3><div class="tot" id="tot"></div><h3>Equipment</h3><div class="eq" id="eq"></div><h3>Bag</h3><div class="chips" id="chips"></div><div class="bag" id="bag"></div><div id="invmsg"></div></div>
 <div id="skills" class="hud"></div><div id="bars"></div><div id="pops"></div>
 <div id="boot"><div id="bootmsg">Loading world...</div></div>
@@ -77,7 +118,6 @@
 <script>
 const $ = id => document.getElementById(id);
 const LABEL = { warrior:"Warrior", archer:"Archer", mage:"Mage" };
-$("exit").onclick = () => location.href = "landing.html";
 
 /* ---------- World data ---------- */
 const BOUND = 85, WATER_Y = -1.4;
@@ -169,7 +209,7 @@ let camPtr = null, lx = 0, ly = 0;
 renderer.domElement.addEventListener("pointerdown", e => { if (camPtr === null) { camPtr = e.pointerId; lx = e.clientX; ly = e.clientY; renderer.domElement.setPointerCapture(e.pointerId); } });
 renderer.domElement.addEventListener("pointermove", e => {
   if (e.pointerId !== camPtr) return;
-  yaw -= (e.clientX - lx) * .006; pitch = Math.max(.05, Math.min(1.3, pitch + (e.clientY - ly) * .005)); lx = e.clientX; ly = e.clientY;
+  yaw -= (e.clientX - lx) * .006 * opts.sens; pitch = Math.max(.05, Math.min(1.3, pitch + (e.clientY - ly) * .005 * opts.sens)); lx = e.clientX; ly = e.clientY;
 });
 const endCam = e => { if (e.pointerId === camPtr) camPtr = null; };
 renderer.domElement.addEventListener("pointerup", endCam); renderer.domElement.addEventListener("pointercancel", endCam);
@@ -202,7 +242,7 @@ function loop(now) {
   if (hero) {
     let f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - jy;
     let r = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + jx;
-    const mag = Math.min(1, Math.hypot(f, r));
+    const mag = dead ? 0 : Math.min(1, Math.hypot(f, r));
     const run = keys.ShiftLeft || keys.ShiftRight || runToggle || Math.hypot(jx, jy) > .85;
     let speed = 0;
     if (mag > .05) {
@@ -284,12 +324,12 @@ function renderInv() {
 async function equip(r) {
   invMsg(""); const { error } = await db.rpc("equip_item", { p_ci: r.id });
   if (error) return invMsg(error.message);
-  inv.forEach(x => { if (x.slot === r.slot) x.equipped = false; }); r.equipped = true; rebuildHero(); renderInv();
+  inv.forEach(x => { if (x.slot === r.slot) x.equipped = false; }); r.equipped = true; rebuildHero(); recalcVitals(); renderInv();
 }
 async function unequip(r) {
   invMsg(""); const { error } = await db.rpc("unequip_item", { p_ci: r.id });
   if (error) return invMsg(error.message);
-  r.equipped = false; rebuildHero(); renderInv();
+  r.equipped = false; rebuildHero(); recalcVitals(); renderInv();
 }
 function toggleInv() { $("inv").classList.toggle("open"); renderInv(); }
 $("invbtn").onclick = toggleInv;
@@ -349,6 +389,7 @@ function rollDamage(mult) {
   return { dmg: Math.round(crit ? base * 1.5 : base), crit };
 }
 function popNumber(d, r) {
+  if (!opts.pops) return;
   const v = new THREE.Vector3(d.x, groundY(d.x, d.z) + 2.1, d.z).project(cam);
   if (v.z > 1) return;
   const e = el("div", "pop" + (r.crit ? " crit" : ""), r.dmg + (r.crit ? "!" : ""));
@@ -421,9 +462,11 @@ const SK = {
   }
 };
 function useSkill(i) {
-  if (!hero || !CH || casting) return;
+  if (!hero || !CH || casting || dead) return;
   const sk = SKILLS[CH.class][i], now = performance.now();
   if (now < cdEnd[i]) return;
+  if (mp < MANA[sk.id]) { notice("Not enough mana"); return; }
+  mp -= MANA[sk.id];
   cdTotal[i] = sk.cd * (1 - Math.min(.3, stat("agility") / 2000 * .3)) * 1000;   // Agility shortens cooldowns (up to 30%)
   cdEnd[i] = now + cdTotal[i];
   const dir = aimDir(); heading = Math.atan2(dir.x, dir.z);
@@ -435,7 +478,7 @@ function buildSkillBar() {
   SKILLS[CH.class].forEach((sk, i) => {
     const b = el("button", "sk"); b.title = sk.name + ": " + sk.desc;
     b.innerHTML = '<svg viewBox="0 0 32 32">' + ICON[sk.id] + '</svg>';
-    b.append(el("span", "key", String(i + 1)), el("div", "cd"), el("div", "cdt"));
+    b.append(el("span", "key", String(i + 1)), el("span", "mp", String(MANA[sk.id])), el("div", "cd"), el("div", "cdt"));
     b.addEventListener("pointerdown", e => { e.preventDefault(); useSkill(i); });
     box.appendChild(b);
   });
@@ -446,6 +489,7 @@ addEventListener("keydown", e => {
   if (e.code === "Digit2" || e.code === "Numpad2") useSkill(1);
 });
 function updateCombat(now, dt) {
+  updateVitals(dt);
   for (let i = pending.length - 1; i >= 0; i--) if (now >= pending[i].at) { const f = pending[i].fn; pending.splice(i, 1); f(); }
   for (let i = projs.length - 1; i >= 0; i--) {
     const q = projs[i], step = q.speed * dt; let done = false;
@@ -478,8 +522,59 @@ function updateCombat(now, dt) {
     const rem = cdEnd[i] - now;
     b.querySelector(".cd").style.height = rem > 0 ? (rem / cdTotal[i] * 100) + "%" : "0";
     b.querySelector(".cdt").textContent = rem > 0 ? (rem / 1000).toFixed(1) : "";
+    b.classList.toggle("nomp", mp < MANA[SKILLS[CH.class][i].id]);
   });
 }
+
+/* ---------- HUD: health, mana, settings menu, options ---------- */
+const MANA = { slash: 8, bash: 20, power: 12, multi: 25, fire: 15, nova: 35 };
+const MANA_BASE = { warrior: 80, archer: 100, mage: 150 };
+let hp = 1, maxHp = 0, mp = 1, maxMp = 0, dead = false, noticeT = 0;
+const opts = { shadows: true, pops: true, sens: 1 };
+try { Object.assign(opts, JSON.parse(localStorage.getItem("rpgOptions") || "{}")); } catch (e) {}
+function applyOpts() {
+  sun.castShadow = opts.shadows;
+  $("oShadow").checked = opts.shadows; $("oPops").checked = opts.pops; $("oSens").value = opts.sens;
+  try { localStorage.setItem("rpgOptions", JSON.stringify(opts)); } catch (e) {}
+}
+function recalcVitals() {          // Max health from Vitality, max mana from class + Might (gear included)
+  const rh = maxHp ? hp / maxHp : 1, rm = maxMp ? mp / maxMp : 1;
+  maxHp = Math.round(200 + stat("vitality") * 1.5);
+  maxMp = Math.round(MANA_BASE[CH.class] + stat("might") * .1);
+  hp = maxHp * rh; mp = maxMp * rm;
+}
+function updateVitals(dt) {
+  if (!CH || !maxHp) return;
+  if (!dead) { hp = Math.min(maxHp, hp + maxHp * .01 * dt); mp = Math.min(maxMp, mp + (3 + maxMp * .02) * dt); }
+  $("hpf").style.width = (hp / maxHp * 100) + "%"; $("mpf").style.width = (mp / maxMp * 100) + "%";
+  $("hpt").textContent = Math.round(hp) + " / " + maxHp; $("mpt").textContent = Math.round(mp) + " / " + maxMp;
+}
+function notice(t) {
+  const n = $("notice"); n.textContent = t; n.classList.add("on");
+  clearTimeout(noticeT); noticeT = setTimeout(() => n.classList.remove("on"), 1300);
+}
+function takeDamage(n) {
+  if (dead || !CH) return;
+  hp = Math.max(0, hp - n);
+  const h = $("hurt"); h.classList.add("on"); setTimeout(() => h.classList.remove("on"), 90);
+  if (hp <= 0) {
+    dead = true; casting = null; $("dead").classList.add("on");
+    setTimeout(() => { hp = maxHp; mp = maxMp; player.position.set(0, groundY(0, 3), 3); dead = false; $("dead").classList.remove("on"); }, 2500);
+  }
+}
+const menu = $("menu"), optsBox = $("opts");
+$("setbtn").onclick = () => menu.classList.toggle("open");
+addEventListener("pointerdown", e => { if (!menu.contains(e.target) && !$("setbtn").contains(e.target)) menu.classList.remove("open"); });
+$("mChange").onclick = () => { location.href = "landing.html"; };
+$("mOpts").onclick = () => { menu.classList.remove("open"); optsBox.classList.add("open"); };
+$("mOut").onclick = () => logout();
+$("oClose").onclick = () => optsBox.classList.remove("open");
+$("oShadow").onchange = e => { opts.shadows = e.target.checked; applyOpts(); };
+$("oPops").onchange = e => { opts.pops = e.target.checked; applyOpts(); };
+$("oSens").oninput = e => { opts.sens = parseFloat(e.target.value); applyOpts(); };
+$("oHurt").onclick = () => takeDamage(100);
+addEventListener("keydown", e => { if (e.code === "Escape") { menu.classList.remove("open"); optsBox.classList.remove("open"); } });
+applyOpts();
 
 /* ---------- Load the chosen character ---------- */
 (async () => {
@@ -489,7 +584,7 @@ function updateCombat(now, dt) {
   if (!id) return fail("No character selected.");
   const { data: c, error } = await db.from("characters").select("*").eq("id", id).single();
   if (error || !c) return fail("Could not load that character.");
-  CH = c; await loadInv(); rebuildHero(); buildSkillBar(); player.position.set(0, groundY(0, 3), 3);
+  CH = c; await loadInv(); rebuildHero(); recalcVitals(); buildSkillBar(); player.position.set(0, groundY(0, 3), 3);
   speedMult = 1 + c.agility / 4000;               // Agility makes you a bit faster (up to +50%)
   $("wn").textContent = c.name;
   $("wm").textContent = "Lv " + c.level + " " + LABEL[c.class];
