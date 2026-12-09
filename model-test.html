@@ -79,6 +79,7 @@ async function build() {
     if (tk !== token) { nc.dispose(); return; }
     if (c) c.dispose();
     c = nc; scene.add(c.root); c.play(S.anim);
+    if (!nc.partsOk) throw new Error("models/characters/" + S.gender + ".glb on GitHub is the OLD file (no body parts). Upload the new one.");
   });
 }
 
