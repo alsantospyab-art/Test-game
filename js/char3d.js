@@ -12,7 +12,7 @@ const Char3D = (() => {
     male:   [{ n: "Parted", p: ["Hair_SimpleParted"] }, { n: "Buzzed", p: ["Hair_Buzzed"] }, { n: "Parted + beard", p: ["Hair_SimpleParted", "Hair_Beard"] }, { n: "Buzzed + beard", p: ["Hair_Buzzed", "Hair_Beard"] }],
     female: [{ n: "Long", p: ["Hair_Long"] }, { n: "Buns", p: ["Hair_Buns"] }, { n: "Buzzed", p: ["Hair_BuzzedFemale"] }, { n: "Bald", p: [] }]
   };
-  const V = "?v=3";                                // bump this number whenever model files change, so browsers re-download them
+  const V = "?v=4";                                // bump this number whenever model files change, so browsers re-download them
   const OUTFIT_OF_TIER = { 1: "peasant", 2: "ranger", 3: "ranger" };
   const BASE_LIN = Math.pow(0.85, 2.2);          // skin and hair textures are stored at 85% brightness
   const loader = new THREE.GLTFLoader();
@@ -38,7 +38,7 @@ const Char3D = (() => {
 
   async function create(o) {
     const c = { gender: o.gender, skin: o.skin || "#f1c27d", hcol: o.hcol || "#2b1b10", style: o.hair || 0, gear: {}, idle: "Idle_Loop",
-      outfits: {}, outfitP: {}, hair: [], hairMats: [], skinMats: [], bodyHair: [], parts: {}, hairTok: 0, gearTok: 0 };
+      hairWithHelmet: o.hairWithHelmet !== false, outfits: {}, outfitP: {}, hair: [], hairMats: [], skinMats: [], bodyHair: [], parts: {}, hairTok: 0, gearTok: 0 };
     const g = await load("models/characters/" + o.gender + ".glb" + V);
     c.root = g.scene; c.mixer = new THREE.AnimationMixer(c.root); c.clips = await loadClips();
     c.root.traverse(n => {
@@ -48,7 +48,7 @@ const Char3D = (() => {
       if (n.name.indexOf("body__") === 0) c.parts[n.name.slice(6)] = n;
       [].concat(n.material).forEach(m => { if (/Superhero/.test(m.name)) c.skinMats.push(m); else if (/Hair/.test(m.name)) c.bodyHair.push(m); });
     });
-    c.partsOk = !!(c.parts.Torso && c.parts.Legs);   // false means an old body file is deployed
+    c.partsOk = !!(c.parts.Torso && c.parts.Shins);   // false means an old body file is deployed
     c.bones = {}; c.ref.skeleton.bones.forEach(b => { c.bones[b.name] = b; });
 
     c.setColors = (skin, hcol) => {
@@ -66,8 +66,8 @@ const Char3D = (() => {
       }));
       const show = (k, v) => { if (c.parts[k]) c.parts[k].visible = v; };
       show("Torso", !worn.armor); show("Arms", !worn.armor); show("Hands", !worn.armor);   // clothing replaces these body parts
-      show("Legs", !worn.pants); show("Feet", !worn.boots);
-      c.hair.forEach(m => { m.visible = !(worn.helmet && m.userData.part !== "Hair_Beard"); });
+      show("Legs", !worn.pants); show("Shins", !worn.boots); show("Feet", !worn.boots);   // trousers cover thighs, boots cover shins and feet
+      c.hair.forEach(m => { m.visible = !(worn.helmet && !c.hairWithHelmet && m.userData.part !== "Hair_Beard"); });
     };
     c.setHair = async i => {
       c.style = i; const tk = ++c.hairTok, meshes = [];
@@ -88,6 +88,7 @@ const Char3D = (() => {
       });
       c.outfits[name] = pieces; return pieces;
     }));
+    c.setHairWithHelmet = v => { c.hairWithHelmet = !!v; c.refreshVisibility(); };
     c.setGear = async gear => {
       c.gear = Object.assign({}, gear); const tk = ++c.gearTok;
       const tiers = Object.keys(c.gear).map(k => c.gear[k]).filter(t => t > 0);
