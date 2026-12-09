@@ -41,12 +41,6 @@
   .tot span:nth-child(even){text-align:right}
   .tot em{color:#7be0a4;font-style:normal;font-size:11px}
   #invmsg{font-size:12px;color:#ff7a7a;min-height:16px;margin-top:6px}
-  .growth{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
-  .growth select,.growth button{width:100%;margin:4px 0;padding:9px;border:1px solid var(--line);border-radius:6px;background:#0f0c1f;color:var(--text);font:inherit}
-  .growth button{border-color:var(--gold);color:var(--gold);cursor:pointer}
-  .growth small{display:block;color:var(--mute);font-size:11px;line-height:1.5}
-  .growth .perk{color:#9de7c1}
-
   @media(max-width:700px){#inv{left:8px;right:8px;width:auto}}
   #skills{bottom:56px;left:50%;transform:translateX(-50%);display:flex;gap:10px}
   .sk{position:relative;width:64px;height:64px;border-radius:10px;border:2px solid var(--gold);background:var(--panel);color:var(--gold);cursor:pointer;overflow:hidden;padding:0}
@@ -111,14 +105,7 @@
 <div id="help" class="hud">WASD to move, Shift to run, drag to look, scroll to zoom, 1 and 2 for skills, I for inventory</div>
 <div id="joy" class="hud"><div id="stick"></div></div>
 <button id="runbtn" class="hud">Run</button>
-<div id="inv" class="hud"><h3>Attributes</h3><div class="tot" id="tot"></div><h3>Equipment</h3><div class="eq" id="eq"></div><h3>Bag</h3><div class="chips" id="chips"></div><div class="bag" id="bag"></div><div id="invmsg"></div>
-  <div class="growth"><h3>Equipment Growth</h3>
-    <small id="coreCount">Upgrade Cores: 10</small>
-    <select id="upgradeItem" aria-label="Choose equipment"></select>
-    <small id="upgradeInfo">Choose an item to upgrade.</small>
-    <button id="upgradeBtn" type="button">Upgrade with 1 Core</button>
-    <small id="setInfo" class="perk"></small>
-  </div></div>
+<div id="inv" class="hud"><h3>Attributes</h3><div class="tot" id="tot"></div><h3>Equipment</h3><div class="eq" id="eq"></div><h3>Bag</h3><div class="chips" id="chips"></div><div class="bag" id="bag"></div><div id="invmsg"></div></div>
 <div id="skills" class="hud"></div><div id="bars"></div><div id="pops"></div>
 <div id="boot"><div id="bootmsg">Loading world...</div></div>
 <div id="fade"></div>
@@ -281,7 +268,6 @@ function loop(now) {
     sun.position.set(p.x + 20, p.y + 35, p.z + 15); sun.target.position.copy(p);
   } else { cam.position.set(0, 6, 14); cam.lookAt(0, 1, 0); }
   updateCombat(now, dt);
-  updateProgressionAura();
   renderer.render(scene, cam);
 }
 requestAnimationFrame(loop);
@@ -299,7 +285,6 @@ async function loadInv() {
     .select("id,item_id,slot,equipped,items(name,tier,color,class_req,vitality,might,agility,defense,luck)").eq("character_id", CH.id);
   if (error) { inv = []; invMsg("Inventory not available: " + error.message); return; }
   inv = data || [];
-  loadProgression();
 }
 function rebuildHero() {
   const old = hero;
@@ -335,7 +320,6 @@ function renderInv() {
       b.onclick = () => equip(r); bag.appendChild(b);
     });
   if (!bag.children.length) bag.appendChild(el("span", "", inv.length ? "Nothing here." : "Bag is empty."));
-  renderProgression();
 }
 async function equip(r) {
   invMsg(""); const { error } = await db.rpc("equip_item", { p_ci: r.id });
@@ -371,117 +355,7 @@ const SKILLS = {
 let casting = null, cdEnd = [0, 0], cdTotal = [1, 1];
 const pending = [], fxs = [], projs = [], dummies = [];
 const later = (ms, fn) => pending.push({ at: performance.now() + ms, fn });
-const stat = k => {
-  const gear = inv.filter(r => r.equipped).reduce((sum, r) => sum + enhancedItemStat(r, k), 0);
-  return CH[k] + gear + setStatBonus(k);
-};
-
-// Simple browser-saved progression prototype. Database persistence can be added later.
-const PROG_KEY = () => "rpgProgression:" + CH.id;
-let progression = { cores: 10, levels: {}, perks: {} }, selectedUpgradeId = "";
-function loadProgression() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(PROG_KEY()) || "{}");
-    progression = { cores: Number.isInteger(saved.cores) ? saved.cores : 10, levels: saved.levels || {}, perks: saved.perks || {} };
-  } catch (_) { progression = { cores: 10, levels: {}, perks: {} }; }
-}
-function saveProgression() { try { localStorage.setItem(PROG_KEY(), JSON.stringify(progression)); } catch (_) {} }
-const SET_PERKS = [
-  { key:"crit", label:"Critical Chance", value:3, text:"+3% Critical Chance" },
-  { key:"attack", label:"Attack Power", value:8, text:"+8 Attack Power" },
-  { key:"hp", label:"Max HP", value:35, text:"+35 Max HP" },
-  { key:"hpRegen", label:"HP Regeneration", value:2, text:"+2 HP Regeneration/sec" },
-  { key:"mpRegen", label:"MP Regeneration", value:2, text:"+2 MP Regeneration/sec" },
-  { key:"magic", label:"Magic Amplify", value:8, text:"+8% Magic Damage" },
-  { key:"sword", label:"Sword Amplify", value:8, text:"+8% Sword Damage" }
-];
-function equippedArmorSets() {
-  const counts = {};
-  inv.filter(r => r.equipped && r.slot !== "weapon").forEach(r => {
-    const tier = Number(r.items.tier || 1);
-    counts[tier] = (counts[tier] || 0) + 1;
-  });
-  return counts;
-}
-function setPerk(tier, index) {
-  const key = tier + ":" + index;
-  if (!progression.perks[key]) progression.perks[key] = Math.floor(Math.random() * SET_PERKS.length);
-  return SET_PERKS[progression.perks[key]];
-}
-function activeSetPerks() {
-  const perks = [];
-  Object.entries(equippedArmorSets()).forEach(([tier, count]) => {
-    if (count >= 2) perks.push(setPerk(tier, 0));
-    if (count >= 5) perks.push(setPerk(tier, 1));
-  });
-  return perks;
-}
-function setStatBonus(k) {
-  return activeSetPerks().reduce((sum, p) => sum + (p.key === "attack" && k === "might" ? p.value : 0), 0);
-}
-function enhancedItemStat(row, k) {
-  const base = Number(row.items[k] || 0), level = Number(progression.levels[row.id] || 0);
-  return Math.round(base * (1 + level * .05));
-}
-function upgradeLevel(row) { return Number(progression.levels[row.id] || 0); }
-function renderProgression() {
-  const select = $("upgradeItem");
-  if (!select) return;
-  const previous = selectedUpgradeId;
-  select.innerHTML = "";
-  inv.forEach(row => {
-    const option = el("option", "", row.items.name + " +" + upgradeLevel(row));
-    option.value = row.id; select.appendChild(option);
-  });
-  if (inv.some(r => r.id === previous)) selectedUpgradeId = previous;
-  else selectedUpgradeId = (inv.find(r => r.equipped) || inv[0] || {}).id || "";
-  select.value = selectedUpgradeId;
-  const row = inv.find(r => r.id === selectedUpgradeId), level = row ? upgradeLevel(row) : 0;
-  $("coreCount").textContent = "Upgrade Cores: " + progression.cores;
-  $("upgradeInfo").textContent = row ? row.items.name + " +" + level + " / +7 • +" + (level * 5) + "% item stats" : "No equipment available.";
-  $("upgradeBtn").disabled = !row || level >= 7 || progression.cores < 1;
-  const count = Object.values(equippedArmorSets()).reduce((a,b) => Math.max(a,b),0);
-  const active = activeSetPerks();
-  $("setInfo").textContent = active.length ? "Set bonus: " + active.map(p => p.text).join(" • ") + (count >= 5 ? " • Full-set aura active" : " • Equip 5 matching armor pieces for the full-set aura") : "Wear 2 matching armor pieces to unlock a random rare bonus. Wear all 5 for a second bonus and a set aura.";
-}
-if ($("upgradeItem")) $("upgradeItem").onchange = e => { selectedUpgradeId = e.target.value; renderProgression(); };
-if ($("upgradeBtn")) $("upgradeBtn").onclick = () => {
-  const row = inv.find(r => r.id === selectedUpgradeId);
-  if (!row || progression.cores < 1 || upgradeLevel(row) >= 7) return;
-  progression.cores -= 1; progression.levels[row.id] = upgradeLevel(row) + 1;
-  saveProgression(); renderProgression(); renderInv(); recalcVitals();
-  notice(row.items.name + " upgraded to +" + progression.levels[row.id] + "!");
-};
-function progressionDamageBonus() {
-  return activeSetPerks().reduce((sum,p) => sum + ((p.key === "magic" && CH.class === "mage") || (p.key === "sword" && CH.class === "warrior") ? p.value : 0), 0) / 100;
-}
-function progressionCritBonus() {
-  return activeSetPerks().reduce((sum,p) => sum + (p.key === "crit" ? p.value : 0), 0) / 100;
-}
-function progressionVitalsBonus(k) {
-  return activeSetPerks().reduce((sum,p) => sum + (p.key === k ? p.value : 0), 0);
-}
-function updateProgressionAura() {
-  if (!CH || !player) return;
-  const maxUpgrade = inv.some(r => r.equipped && upgradeLevel(r) >= 7);
-  const fullSet = Object.values(equippedArmorSets()).some(count => count >= 5);
-  if (!window.__gearAuras) {
-    window.__gearAuras = new THREE.Group(); scene.add(window.__gearAuras);
-    const makeRing = (radius, color, y) => {
-      const mesh = new THREE.Mesh(new THREE.TorusGeometry(radius, .035, 8, 64), new THREE.MeshBasicMaterial({ color, transparent:true, opacity:.8 }));
-      mesh.rotation.x = Math.PI / 2; mesh.position.y = y; window.__gearAuras.add(mesh); return mesh;
-    };
-    window.__gearAuras.userData.upgrade = makeRing(1.05, 0xffb347, .08);
-    window.__gearAuras.userData.set = makeRing(1.38, 0x65d9ff, .12);
-  }
-  const a = window.__gearAuras;
-  a.position.set(player.position.x, player.position.y, player.position.z);
-  a.userData.upgrade.visible = maxUpgrade;
-  a.userData.set.visible = fullSet;
-  const pulse = 1 + Math.sin(performance.now() / 260) * .035;
-  a.userData.upgrade.scale.setScalar(pulse);
-  a.userData.set.scale.setScalar(1 / pulse);
-}
+const stat = k => CH[k] + inv.filter(r => r.equipped).reduce((s, r) => s + (r.items[k] || 0), 0);
 
 /* training dummies in front of the spawn point */
 (function () {
@@ -510,8 +384,8 @@ function aimDir() {
   return best || { x: fx, z: fz };
 }
 function rollDamage(mult) {
-  const base = (25 + stat("might") * .15) * mult * (1 + progressionDamageBonus()) * (.9 + Math.random() * .2);
-  const crit = Math.random() < Math.min(.5, .05 + stat("luck") / 2000 * .45 + progressionCritBonus());
+  const base = (25 + stat("might") * .15) * mult * (.9 + Math.random() * .2);
+  const crit = Math.random() < Math.min(.5, .05 + stat("luck") / 2000 * .45);
   return { dmg: Math.round(crit ? base * 1.5 : base), crit };
 }
 function popNumber(d, r) {
@@ -665,13 +539,13 @@ function applyOpts() {
 }
 function recalcVitals() {          // Max health from Vitality, max mana from class + Might (gear included)
   const rh = maxHp ? hp / maxHp : 1, rm = maxMp ? mp / maxMp : 1;
-  maxHp = Math.round(200 + stat("vitality") * 1.5 + progressionVitalsBonus("hp"));
+  maxHp = Math.round(200 + stat("vitality") * 1.5);
   maxMp = Math.round(MANA_BASE[CH.class] + stat("might") * .1);
   hp = maxHp * rh; mp = maxMp * rm;
 }
 function updateVitals(dt) {
   if (!CH || !maxHp) return;
-  if (!dead) { hp = Math.min(maxHp, hp + (maxHp * .01 + progressionVitalsBonus("hpRegen")) * dt); mp = Math.min(maxMp, mp + (3 + maxMp * .02 + progressionVitalsBonus("mpRegen")) * dt); }
+  if (!dead) { hp = Math.min(maxHp, hp + maxHp * .01 * dt); mp = Math.min(maxMp, mp + (3 + maxMp * .02) * dt); }
   $("hpf").style.width = (hp / maxHp * 100) + "%"; $("mpf").style.width = (mp / maxMp * 100) + "%";
   $("hpt").textContent = Math.round(hp) + " / " + maxHp; $("mpt").textContent = Math.round(mp) + " / " + maxMp;
 }
