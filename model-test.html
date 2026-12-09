@@ -30,6 +30,7 @@
   <h1>3D model test</h1>
   <div class="lbl">Gender</div><div class="seg" id="gender"></div>
   <div class="lbl">Hair</div><div class="seg" id="hair"></div>
+  <div class="lbl">Hair when wearing a helmet</div><div class="seg" id="hh"></div>
   <div class="lbl">Skin color</div><div class="sw" id="skin"></div>
   <div class="lbl">Hair color</div><div class="sw" id="hcol"></div>
   <div class="lbl">Equipment (tier 0 = nothing)</div><div id="gear"></div>
@@ -48,7 +49,7 @@ const SKINS = ["#f6d7bd", "#f1c27d", "#d9a066", "#a8714a", "#6e4630"];
 const HAIRS = ["#2b1b10", "#7a4a21", "#d8b45a", "#b8b8c0", "#a83232", "#3a6fd8"];
 const SLOTS = [["helmet", "Helmet"], ["armor", "Armor"], ["gloves", "Gloves"], ["pants", "Pants"], ["boots", "Boots"]];
 const ANIMS = [["Idle","Idle_Loop"],["Walk","Walk_Loop"],["Run","Jog_Fwd_Loop"],["Sprint","Sprint_Loop"],["Sword ready","Sword_Idle"],["Sword attack","Sword_Attack"],["Punch","Punch_Jab"],["Gun ready","Pistol_Idle_Loop"],["Gun shoot","Pistol_Shoot"],["Spell ready","Spell_Simple_Idle_Loop"],["Spell cast","Spell_Simple_Shoot"],["Hit","Hit_Chest"],["Roll","Roll"],["Death","Death01"]];
-const S = { gender: "male", hair: 0, skin: SKINS[1], hcol: HAIRS[0], anim: "Idle_Loop", gear: { helmet: 0, armor: 0, gloves: 0, pants: 0, boots: 0 } };
+const S = { gender: "male", hair: 0, skin: SKINS[1], hcol: HAIRS[0], anim: "Idle_Loop", hh: true, gear: { helmet: 0, armor: 0, gloves: 0, pants: 0, boots: 0 } };
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.outputEncoding = THREE.sRGBEncoding;
@@ -75,7 +76,7 @@ const guard = async fn => { try { setStatus("Loading..."); await fn(); setStatus
 async function build() {
   const tk = ++token;
   await guard(async () => {
-    const nc = await Char3D.create({ gender: S.gender, hair: S.hair, skin: S.skin, hcol: S.hcol, gear: S.gear });
+    const nc = await Char3D.create({ gender: S.gender, hair: S.hair, skin: S.skin, hcol: S.hcol, gear: S.gear, hairWithHelmet: S.hh });
     if (tk !== token) { nc.dispose(); return; }
     if (c) c.dispose();
     c = nc; scene.add(c.root); c.play(S.anim);
@@ -87,6 +88,7 @@ function buildPanel() {
   const seg = (id, items, isOn, onClick) => { const box = $(id); box.innerHTML = ""; items.forEach(([label, val]) => { const b = document.createElement("button"); b.textContent = label; b.className = isOn(val) ? "on" : ""; b.onclick = () => onClick(val); box.appendChild(b); }); };
   seg("gender", [["Male", "male"], ["Female", "female"]], x => S.gender === x, x => { S.gender = x; S.hair = 0; buildPanel(); build(); });
   seg("hair", Char3D.HAIR[S.gender].map((h, i) => [h.n, i]), x => S.hair === x, x => { S.hair = x; buildPanel(); if (c) guard(() => c.setHair(x)); });
+  seg("hh", [["Show hair", true], ["Hide hair", false]], x => S.hh === x, x => { S.hh = x; buildPanel(); if (c) c.setHairWithHelmet(x); });
   seg("anim", ANIMS, x => S.anim === x, x => { S.anim = x; buildPanel(); if (c) c.play(x); });
   const sw = (id, list, k) => { const box = $(id); box.innerHTML = ""; list.forEach(col => { const b = document.createElement("button"); b.style.background = col; b.className = S[k] === col ? "on" : ""; b.setAttribute("aria-label", col); b.onclick = () => { S[k] = col; if (c) c.setColors(S.skin, S.hcol); buildPanel(); }; box.appendChild(b); }); };
   sw("skin", SKINS, "skin"); sw("hcol", HAIRS, "hcol");
