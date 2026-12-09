@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3D model test</title>
+<style>
+  :root{--panel:rgba(22,18,40,.9);--line:#3a2f5c;--gold:#d8b45a;--text:#ece8f6;--mute:#9d94bd}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#2b2060,#0b0918);font-family:system-ui,sans-serif;color:var(--text)}
+  #view{position:fixed;inset:0;touch-action:none;cursor:grab}
+  #panel{position:fixed;top:14px;right:14px;width:290px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;z-index:2;max-height:calc(100% - 28px);overflow:auto}
+  h1{font-size:16px;margin:0 0 6px;color:var(--gold)}
+  .lbl{font-size:12px;color:var(--mute);margin:12px 0 6px}
+  .seg{display:flex;flex-wrap:wrap;gap:6px}
+  .seg button{background:#0f0c1f;border:1px solid var(--line);color:var(--text);padding:5px 9px;border-radius:6px;cursor:pointer;font:inherit;font-size:12px}
+  .seg button.on{border-color:var(--gold);color:var(--gold)}
+  .row{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+  .row span{width:58px;font-size:12px;color:var(--mute)}
+  .sw{display:flex;gap:6px;flex-wrap:wrap}
+  .sw button{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}
+  .sw button.on{border-color:#fff}
+  #status{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 14px;font-size:14px;z-index:2;max-width:90vw}
+  #status.err{border-color:#ff7a7a;color:#ffb0b0}
+  #status:empty{display:none}
+  small{color:var(--mute);font-size:11px;display:block;margin-top:8px}
+  a{color:var(--gold);font-size:13px}
+</style>
+</head><body>
+<div id="view"></div>
+<div id="panel">
+  <h1>3D model test</h1>
+  <div class="lbl">Gender</div><div class="seg" id="gender"></div>
+  <div class="lbl">Hair</div><div class="seg" id="hair"></div>
+  <div class="lbl">Skin color</div><div class="sw" id="skin"></div>
+  <div class="lbl">Hair color</div><div class="sw" id="hcol"></div>
+  <div class="lbl">Equipment (tier 0 = nothing)</div><div id="gear"></div>
+  <div class="lbl">Animation</div><div class="seg" id="anim"></div>
+  <small>Tier 1 = Peasant, 2 = Ranger, 3 = Ranger gold colors. Helmet and gloves only exist from tier 2. Drag to rotate, scroll to zoom.</small>
+  <a href="landing.html">Back to the game</a>
+</div>
+<div id="status">Loading...</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="js/char3d.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const SKINS = ["#f6d7bd", "#f1c27d", "#d9a066", "#a8714a", "#6e4630"];
+const HAIRS = ["#2b1b10", "#7a4a21", "#d8b45a", "#b8b8c0", "#a83232", "#3a6fd8"];
+const SLOTS = [["helmet", "Helmet"], ["armor", "Armor"], ["gloves", "Gloves"], ["pants", "Pants"], ["boots", "Boots"]];
+const ANIMS = [["Idle","Idle_Loop"],["Walk","Walk_Loop"],["Run","Jog_Fwd_Loop"],["Sprint","Sprint_Loop"],["Sword ready","Sword_Idle"],["Sword attack","Sword_Attack"],["Punch","Punch_Jab"],["Gun ready","Pistol_Idle_Loop"],["Gun shoot","Pistol_Shoot"],["Spell ready","Spell_Simple_Idle_Loop"],["Spell cast","Spell_Simple_Shoot"],["Hit","Hit_Chest"],["Roll","Roll"],["Death","Death01"]];
+const S = { gender: "male", hair: 0, skin: SKINS[1], hcol: HAIRS[0], anim: "Idle_Loop", gear: { helmet: 0, armor: 0, gloves: 0, pants: 0, boots: 0 } };
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.outputEncoding = THREE.sRGBEncoding;
+$("view").appendChild(renderer.domElement);
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(35, 1, .05, 50);
+scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x3a2a60, 1.0));
+const key = new THREE.DirectionalLight(0xffffff, 1.1); key.position.set(2, 4, 4); scene.add(key);
+const rim = new THREE.DirectionalLight(0x9a7bff, .9); rim.position.set(-3, 2, -3); scene.add(rim);
+const floor = new THREE.Mesh(new THREE.CylinderGeometry(.9, .9, .04, 40), new THREE.MeshStandardMaterial({ color: 0x2a2150 }));
+floor.position.y = -.02; scene.add(floor);
+let camDist = 4.6, spin = 0.4, drag = false, lx = 0;
+function resize() { renderer.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }
+addEventListener("resize", resize); resize();
+const v = $("view");
+v.addEventListener("pointerdown", e => { drag = true; lx = e.clientX; v.setPointerCapture(e.pointerId); });
+v.addEventListener("pointermove", e => { if (drag) { spin += (e.clientX - lx) * .01; lx = e.clientX; } });
+v.addEventListener("pointerup", () => { drag = false; });
+addEventListener("wheel", e => { camDist = Math.max(1.5, Math.min(9, camDist + e.deltaY * .004)); }, { passive: true });
+
+let c = null, token = 0;
+const setStatus = (t, err) => { const s = $("status"); s.textContent = t || ""; s.className = err ? "err" : ""; };
+const guard = async fn => { try { setStatus("Loading..."); await fn(); setStatus(""); } catch (e) { console.error(e); setStatus("Error: " + e.message, true); } };
+
+async function build() {
+  const tk = ++token;
+  await guard(async () => {
+    const nc = await Char3D.create({ gender: S.gender, hair: S.hair, skin: S.skin, hcol: S.hcol, gear: S.gear });
+    if (tk !== token) { nc.dispose(); return; }
+    if (c) c.dispose();
+    c = nc; scene.add(c.root); c.play(S.anim);
+  });
+}
+
+function buildPanel() {
+  const seg = (id, items, isOn, onClick) => { const box = $(id); box.innerHTML = ""; items.forEach(([label, val]) => { const b = document.createElement("button"); b.textContent = label; b.className = isOn(val) ? "on" : ""; b.onclick = () => onClick(val); box.appendChild(b); }); };
+  seg("gender", [["Male", "male"], ["Female", "female"]], x => S.gender === x, x => { S.gender = x; S.hair = 0; buildPanel(); build(); });
+  seg("hair", Char3D.HAIR[S.gender].map((h, i) => [h.n, i]), x => S.hair === x, x => { S.hair = x; buildPanel(); if (c) guard(() => c.setHair(x)); });
+  seg("anim", ANIMS, x => S.anim === x, x => { S.anim = x; buildPanel(); if (c) c.play(x); });
+  const sw = (id, list, k) => { const box = $(id); box.innerHTML = ""; list.forEach(col => { const b = document.createElement("button"); b.style.background = col; b.className = S[k] === col ? "on" : ""; b.setAttribute("aria-label", col); b.onclick = () => { S[k] = col; if (c) c.setColors(S.skin, S.hcol); buildPanel(); }; box.appendChild(b); }); };
+  sw("skin", SKINS, "skin"); sw("hcol", HAIRS, "hcol");
+  const gb = $("gear"); gb.innerHTML = "";
+  SLOTS.forEach(([slot, label]) => {
+    const row = document.createElement("div"); row.className = "row"; const sp = document.createElement("span"); sp.textContent = label; const box = document.createElement("div"); box.className = "seg";
+    [0, 1, 2, 3].forEach(t => { const b = document.createElement("button"); b.textContent = t; b.className = S.gear[slot] === t ? "on" : ""; b.onclick = () => { S.gear[slot] = t; buildPanel(); if (c) guard(() => c.setGear(S.gear)); }; box.appendChild(b); });
+    row.append(sp, box); gb.appendChild(row);
+  });
+}
+buildPanel(); build();
+
+const clock = new THREE.Clock();
+(function loop() {
+  requestAnimationFrame(loop);
+  const dt = clock.getDelta(); if (!drag) spin += .006;
+  if (c) { c.update(dt); c.root.rotation.y = spin; }
+  cam.position.set(0, 1.05, camDist * .62 + 1.2); cam.lookAt(0, .95, 0);
+  renderer.render(scene, cam);
+})();
+</script>
+</body></html>
