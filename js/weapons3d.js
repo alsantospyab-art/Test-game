@@ -34,7 +34,7 @@ const Weapons3D = (() => {
     glow.push(goldM);
     g.add(mesh(new THREE.CylinderGeometry(.022, .028, 1.55, 10), shaftM, 0, .3, 0));
     g.add(mesh(new THREE.TorusGeometry(.085, .016, 8, 20), goldM, 0, 1.12, 0));
-    const orbM = glowing(orb); glow.push(orbM); g.add(mesh(new THREE.SphereGeometry(.07, 14, 12), orbM, 0, 1.12, 0));
+    const orbM = glowing(orb); g.add(mesh(new THREE.SphereGeometry(.07, 14, 12), orbM, 0, 1.12, 0));
     if (t >= 2) for (let i = 0; i < 4; i++) { const p = mesh(new THREE.ConeGeometry(.02, .12, 6), goldM, Math.cos(i * Math.PI / 2) * .1, 1.17, Math.sin(i * Math.PI / 2) * .1); p.rotation.set(Math.sin(i * Math.PI / 2) * .5, 0, -Math.cos(i * Math.PI / 2) * .5); g.add(p); }
     if (t === 3) { const orbit = new THREE.Group(); orbit.position.y = 1.12; for (let i = 0; i < 3; i++) { const c = mesh(new THREE.OctahedronGeometry(.032), glowing(0xffe08a), Math.cos(i * 2.09) * .17, 0, Math.sin(i * 2.09) * .17); orbit.add(c); } g.add(orbit); g.userData.orbit = orbit; }
     return { group: g, glow, size: 1.5 };
