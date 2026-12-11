@@ -105,20 +105,45 @@
   .setname{font:700 12px "Cinzel",serif;color:var(--gold);margin:6px 0 2px}
   .setrow{font-size:12px;color:var(--mute);margin-left:6px}
   .setrow.on{color:#7be0a4}
-
-  /* Village HUD and minimap */
-  #mapHud{position:fixed;z-index:6;left:16px;bottom:16px;width:184px;padding:10px;border:1px solid rgba(216,180,90,.7);border-radius:14px;background:rgba(13,17,24,.82);box-shadow:0 8px 28px #0008;backdrop-filter:blur(8px);pointer-events:none}
-  #mapHud .maphead{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;font:700 11px "Cinzel",serif;color:var(--gold);letter-spacing:.08em}
-  #mapHud .maphead span:last-child{font:600 9px "Inter",sans-serif;color:#9fb6a2}
-  #worldMap{display:block;width:100%;height:auto;border-radius:8px;background:#233b31}
-  #mapHud .mapfoot{margin-top:7px;font-size:10px;color:#c6d2c4;display:flex;justify-content:space-between}
-  #mapHud .mapfoot b{color:#8ee3b0;font-weight:600}
-  @media(max-width:700px){#mapHud{left:10px;top:82px;bottom:auto;width:132px;padding:7px}#mapHud .maphead{font-size:9px}#mapHud .mapfoot{font-size:8px}}
-  @media(pointer:coarse){#mapHud{left:10px;top:82px;bottom:auto}}
-
+  .eq,.bag{display:grid;grid-template-columns:repeat(auto-fill,54px);gap:6px}
+  .tile{position:relative;width:54px;height:54px;border-radius:8px;border:1px solid var(--line);background:#1a1530;padding:0;cursor:pointer}
+  .tile svg{width:100%;height:100%;display:block}
+  .tile:hover{border-color:var(--gold)}
+  .tile.hot{box-shadow:0 0 8px #ffa02099}
+  .tile.max{box-shadow:0 0 14px #ffd860;border-color:#ffd860}
+  .tile.empty{cursor:default}
+  .invhelp{font-size:11px;color:var(--mute);margin-top:8px}
+  .tip{position:fixed;z-index:60;display:none;max-width:250px;background:rgba(14,11,28,.97);border:1px solid var(--gold);border-radius:8px;padding:8px 10px;font-size:12px;pointer-events:none;box-shadow:0 6px 20px #000a}
+  .tip .tname{display:block;font:700 14px "Cinzel",serif}
+  .tip .tsub{color:var(--mute);font-size:11px;margin-bottom:4px}
+  .tip .trow{color:#7be0a4}.tip .trow small{color:var(--mute)}
+  .tip .tmute{color:var(--mute);font-size:11px;margin-top:3px}
+  .tip .thint{color:var(--gold);font-size:11px;margin-top:6px}
+  .ctx{position:fixed;z-index:61;display:none;min-width:180px;background:rgba(22,18,40,.98);border:1px solid var(--line);border-radius:8px;padding:4px;box-shadow:0 6px 20px #000a}
+  .ctx .ctitle{padding:6px 10px;color:var(--gold);font:700 12px "Cinzel",serif}
+  .ctx button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--text);padding:8px 10px;border-radius:5px;font:inherit;font-size:13px;cursor:pointer}
+  .ctx button:hover:not(:disabled){background:#2a2150}
+  .ctx button:disabled{opacity:.4;cursor:default}
+  .coinrow{display:none;align-items:center;gap:6px;margin-top:6px;font:600 13px "Inter",sans-serif;color:#ffd860}
+  .coinico svg{width:18px;height:18px;display:block}
+  .pop.coin{color:#ffd860;font-size:17px}
+  #npctag{position:fixed;z-index:6;transform:translate(-50%,-100%);font:700 13px "Cinzel",serif;color:#ffd860;text-shadow:0 1px 3px #000;pointer-events:none;text-align:center;display:none}
+  #npctag small{font:500 11px "Inter",sans-serif;color:#fff}
+  #shop{inset:0;z-index:15;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.5)}
+  #shop.open{display:flex}
+  #shop .box{width:min(470px,94vw);max-height:90vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .shophead{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+  .shophead h3{font-family:"Cinzel",serif;color:var(--gold);margin:0;flex:1}
+  .shopcoin{display:flex;align-items:center;gap:6px;color:#ffd860;font-weight:600}
+  .shophead button{background:#0f0c1f;border:1px solid var(--line);color:var(--text);border-radius:6px;padding:6px 10px;font:inherit;cursor:pointer}
+  .shoprow{margin-bottom:10px}.shoprow>b{display:block;font-size:12px;color:var(--mute);margin-bottom:4px}
+  .shopcells{display:flex;gap:12px}
+  .shopcell{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:#ffd860}
+  .shopcell.owned{opacity:.55;color:var(--mute)}
+  #shopmsg{color:#ff7a7a;font-size:12px;min-height:16px;margin-top:6px}
 </style>
 </head><body>
-<div id="who" class="hud"><b id="wn">...</b><span id="wm"></span><div class="bar hp"><i id="hpf"></i><em id="hpt"></em></div><div class="bar mp"><i id="mpf"></i><em id="mpt"></em></div></div>
+<div id="who" class="hud"><b id="wn">...</b><span id="wm"></span><div class="bar hp"><i id="hpf"></i><em id="hpt"></em></div><div class="bar mp"><i id="mpf"></i><em id="mpt"></em></div><div class="coinrow" id="coinrow"><span class="coinico" id="coinicon"></span><b id="coinn">0</b></div></div>
 <div id="icons" class="hud">
   <button id="invbtn" class="ico" title="Inventory (I)" aria-label="Inventory"><svg viewBox="0 0 24 24"><path d="M6 8h12l1 12H5z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/><path d="M9 13h6"/></svg></button>
   <button id="setbtn" class="ico" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
@@ -134,16 +159,13 @@
   <button id="oClose" class="main">Close</button>
 </div></div>
 <div id="notice"></div><div id="dead">You were defeated.<br>Respawning...</div><div id="hurt"></div>
-<div id="mapHud" aria-label="World map">
-  <div class="maphead"><span>WORLD MAP</span><span>● SAFE ZONE</span></div>
-  <canvas id="worldMap" width="240" height="240"></canvas>
-  <div class="mapfoot"><span>Village of Haven</span><b>Respawn</b></div>
-</div>
 <div id="help" class="hud">WASD to move, Shift to run, drag to look, scroll to zoom, 1 and 2 for skills, I for inventory</div>
 <div id="joy" class="hud"><div id="stick"></div></div>
 <button id="runbtn" class="hud">Run</button>
-<div id="inv" class="hud"><div id="coresline"></div><h3>Attributes</h3><div class="tot" id="tot"></div><h3>Set bonuses</h3><div id="setinfo"></div><h3>Equipment</h3><div class="eq" id="eq"></div><h3>Bag</h3><div class="chips" id="chips"></div><div class="bag" id="bag"></div><div id="invmsg"></div></div>
+<div id="inv" class="hud"><div id="coresline"></div><h3>Attributes</h3><div class="tot" id="tot"></div><h3>Set bonuses</h3><div id="setinfo"></div><h3>Equipment</h3><div class="eq" id="eq"></div><h3>Bag</h3><div class="chips" id="chips"></div><div class="bag" id="bag"></div><div class="invhelp">Hover an item for details. Right-click it to equip, remove or upgrade (or double-click to equip and remove).</div><div id="invmsg"></div></div>
 <div id="skills" class="hud"></div><div id="bars"></div><div id="pops"></div>
+<div id="shop" class="hud"><div class="box"><div class="shophead"><h3>Merchant</h3><div class="shopcoin"><span id="shopcoinico" class="coinico"></span><b id="shopcoins">0</b></div><button id="shopx">Close</button></div><div class="chips" id="shoptabs"></div><div id="shopbody"></div><div id="shopmsg"></div></div></div>
+<div id="npctag"></div>
 <div id="boot"><div id="bootmsg">Loading world...</div></div>
 <div id="fade"></div>
 
@@ -211,12 +233,12 @@ scene.add(sun, sun.target);
   const r = rng(21), d = new THREE.Object3D(), trees = [], rocks = [];
   while (trees.length < 140) {
     const x = (r() - .5) * 170, z = (r() - .5) * 170, y = groundY(x, z);
-    if (Math.hypot(x, z) < 9 || Math.hypot(x + 20, z - 20) < 22 || y < WATER_Y + .4) continue;
+    if (Math.hypot(x, z) < 9 || y < WATER_Y + .4) continue;
     trees.push({ x, z, y, s: .8 + r() * .9 });
   }
   while (rocks.length < 35) {
     const x = (r() - .5) * 170, z = (r() - .5) * 170, y = groundY(x, z);
-    if (Math.hypot(x, z) < 7 || Math.hypot(x + 20, z - 20) < 20 || y < WATER_Y + .2) continue;
+    if (Math.hypot(x, z) < 7 || y < WATER_Y + .2) continue;
     rocks.push({ x, z, y, s: .5 + r() * 1.1 });
   }
   const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(.22, .32, 1.6, 7), new THREE.MeshStandardMaterial({ color: 0x6a4a2a }), trees.length);
@@ -232,104 +254,13 @@ scene.add(sun, sun.target);
   [trunk, leaf1, leaf2, rock].forEach(m => { m.castShadow = true; m.receiveShadow = true; scene.add(m); });
 })();
 
-
-/* ---------- Haven village: safe respawn area and landmarks ---------- */
-const SAFE_SPAWN = { x: -20, z: 20 };
-const landmarkPoints = [
-  { name:"House", x:-26, z:15, color:"#d8a45d" },
-  { name:"Church", x:-20, z:8, color:"#e7e0c9" },
-  { name:"Store", x:-12, z:18, color:"#d9a45b" },
-  { name:"Fountain", x:-20, z:26, color:"#78c9e8" }
-];
-function stdMat(color, roughness=0.88) { return new THREE.MeshStandardMaterial({ color, roughness }); }
-function villageMesh(geo, mat, group, x,y,z, cast=true) {
-  const m=new THREE.Mesh(geo,mat); m.position.set(x,y,z); m.castShadow=cast; m.receiveShadow=true; group.add(m); return m;
-}
-function makeHouse(x,z,w,d,wallColor,roofColor,label,kind) {
-  const g=new THREE.Group(), gy=groundY(x,z);
-  const wall=stdMat(wallColor), roof=stdMat(roofColor), trim=stdMat(0xead7b2), dark=stdMat(0x493328), glass=new THREE.MeshStandardMaterial({color:0x9ed7e8,emissive:0x244b59,roughness:.25});
-  villageMesh(new THREE.BoxGeometry(w,3.1,d),wall,g,0,1.55,0);
-  // Two pitched roof panels make a readable village roof silhouette.
-  const roofW=w*.57, roofLen=d+.8, roofAngle=.62;
-  const left=villageMesh(new THREE.BoxGeometry(roofW,.22,roofLen),roof,g,-w*.25,3.25,0); left.rotation.z=-roofAngle;
-  const right=villageMesh(new THREE.BoxGeometry(roofW,.22,roofLen),roof,g,w*.25,3.25,0); right.rotation.z=roofAngle;
-  villageMesh(new THREE.BoxGeometry(.25,3.5,.25),trim,g,0,1.75,-d*.34);
-  villageMesh(new THREE.BoxGeometry(1.15,1.9,.18),dark,g,0,.95,d/2+.1);
-  villageMesh(new THREE.BoxGeometry(.78,.8,.12),glass,g,-w*.29,1.95,d/2+.12);
-  villageMesh(new THREE.BoxGeometry(.78,.8,.12),glass,g,w*.29,1.95,d/2+.12);
-  // Stone step and a small chimney.
-  villageMesh(new THREE.BoxGeometry(1.6,.22,.8),trim,g,0,.12,d/2+.35);
-  villageMesh(new THREE.BoxGeometry(.55,1.4,.55),trim,g,w*.28,3.45,-d*.22);
-  if(kind==="church"){
-    villageMesh(new THREE.BoxGeometry(2.2,5.1,2.2),wall,g,-w*.25,2.55,-d*.28);
-    villageMesh(new THREE.ConeGeometry(1.65,2.3,4),roof,g,-w*.25,6.2,-d*.28).rotation.y=Math.PI/4;
-    villageMesh(new THREE.BoxGeometry(.18,1.35,.18),trim,g,-w*.25,7.65,-d*.28);
-    villageMesh(new THREE.BoxGeometry(.9,.16,.16),trim,g,-w*.25,7.7,-d*.28);
-    villageMesh(new THREE.CircleGeometry(.55,24),glass,g,0,2.25,d/2+.13).rotation.y=0;
-  }
-  g.position.set(x,gy,z); scene.add(g);
-  colliders.push({x,z,r:Math.max(w,d)*.62});
-  // Floating landmark label, kept legible without an external font or asset.
-  const c=document.createElement("canvas"); c.width=256;c.height=64;
-  const ctx=c.getContext("2d");ctx.fillStyle="rgba(15,18,22,.78)";ctx.fillRect(0,0,256,64);
-  ctx.strokeStyle="#d8b45a";ctx.lineWidth=3;ctx.strokeRect(2,2,252,60);
-  ctx.font="bold 27px Georgia";ctx.textAlign="center";ctx.fillStyle="#f6e8c6";ctx.fillText(label,128,42);
-  const tex=new THREE.CanvasTexture(c);tex.encoding=THREE.sRGBEncoding;
-  const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));
-  sprite.position.set(x,gy+8,z);sprite.scale.set(5.5,1.4,1);scene.add(sprite);
-  return g;
-}
-function makeFountain(x,z) {
-  const g=new THREE.Group(), stone=stdMat(0xaaa99d), water=new THREE.MeshStandardMaterial({color:0x58b8d7,roughness:.2,metalness:.15,transparent:true,opacity:.88});
-  villageMesh(new THREE.CylinderGeometry(2.5,2.8,.65,32),stone,g,0,.35,0);
-  villageMesh(new THREE.CylinderGeometry(2.12,2.12,.12,32),water,g,0,.72,0,false);
-  villageMesh(new THREE.CylinderGeometry(.42,.58,1.8,12),stone,g,0,1.25,0);
-  villageMesh(new THREE.ConeGeometry(.8,.8,12),stone,g,0,2.55,0);
-  const ring=villageMesh(new THREE.TorusGeometry(2.65,.12,8,40),stdMat(0xd8cdb5),g,0,.72,0);ring.rotation.x=Math.PI/2;
-  g.position.set(x,groundY(x,z),z);scene.add(g);
-  colliders.push({x,z,r:3.2});
-  return g;
-}
-makeHouse(-26,15,7,6,0xc8a77e,0x874b36,"HOMESTEAD","house");
-makeHouse(-20,8,9,11,0xd9d1bd,0x6b4c43,"CHAPEL","church");
-makeHouse(-12,18,7,6,0xb98c59,0x3f6650,"GENERAL STORE","store");
-makeFountain(-20,26);
-// A luminous circular arrival pad marks the exact respawn point.
-const safePad=new THREE.Mesh(new THREE.CircleGeometry(4.4,48),new THREE.MeshStandardMaterial({color:0x4bbf9a,emissive:0x146b50,emissiveIntensity:.45,transparent:true,opacity:.36,side:THREE.DoubleSide}));
-safePad.rotation.x=-Math.PI/2;safePad.position.set(SAFE_SPAWN.x,groundY(SAFE_SPAWN.x,SAFE_SPAWN.z)+.045,SAFE_SPAWN.z);scene.add(safePad);
-const safeRing=new THREE.Mesh(new THREE.TorusGeometry(4.1,.12,10,48),new THREE.MeshStandardMaterial({color:0x7fffd0,emissive:0x28c995,emissiveIntensity:1}));
-safeRing.rotation.x=Math.PI/2;safeRing.position.set(SAFE_SPAWN.x,groundY(SAFE_SPAWN.x,SAFE_SPAWN.z)+.12,SAFE_SPAWN.z);scene.add(safeRing);
-const safeLabelCanvas=document.createElement("canvas");safeLabelCanvas.width=512;safeLabelCanvas.height=96;
-const safeCtx=safeLabelCanvas.getContext("2d");safeCtx.fillStyle="rgba(5,30,24,.82)";safeCtx.fillRect(0,0,512,96);safeCtx.strokeStyle="#7fffd0";safeCtx.lineWidth=4;safeCtx.strokeRect(3,3,506,90);safeCtx.font="bold 42px Georgia";safeCtx.textAlign="center";safeCtx.fillStyle="#d8fff0";safeCtx.fillText("HAVEN • SAFE ZONE",256,62);
-const safeLabel=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(safeLabelCanvas),transparent:true,depthWrite:false}));
-safeLabel.position.set(SAFE_SPAWN.x,groundY(SAFE_SPAWN.x,SAFE_SPAWN.z)+3.3,SAFE_SPAWN.z);safeLabel.scale.set(8,1.5,1);scene.add(safeLabel);
-
-// Compact top-down map: safe zone, landmarks and the live player position.
-const mapCanvas=$("worldMap"), mapCtx=mapCanvas.getContext("2d");
-let mapFrame=0;
-function mapPoint(x,z){const pad=15,span=200;return {x:pad+(x+100)/span*(240-pad*2),y:pad+(z+100)/span*(240-pad*2)};}
-function drawWorldMap(){
-  if(!mapCtx)return;
-  mapCtx.clearRect(0,0,240,240);
-  const bg=mapCtx.createLinearGradient(0,0,240,240);bg.addColorStop(0,"#385f43");bg.addColorStop(1,"#263e36");mapCtx.fillStyle=bg;mapCtx.fillRect(0,0,240,240);
-  mapCtx.strokeStyle="#789b70";mapCtx.lineWidth=2;mapCtx.beginPath();mapCtx.arc(120,120,102,0,Math.PI*2);mapCtx.stroke();
-  // Faint trails lead from the central training meadow to Haven.
-  mapCtx.strokeStyle="rgba(220,205,155,.38)";mapCtx.lineWidth=5;mapCtx.setLineDash([7,7]);mapCtx.beginPath();mapCtx.moveTo(120,120);const sp=mapPoint(SAFE_SPAWN.x,SAFE_SPAWN.z);mapCtx.lineTo(sp.x,sp.y);mapCtx.stroke();mapCtx.setLineDash([]);
-  mapCtx.fillStyle="rgba(64,205,157,.16)";mapCtx.beginPath();mapCtx.arc(sp.x,sp.y,23,0,Math.PI*2);mapCtx.fill();
-  mapCtx.strokeStyle="#7fffd0";mapCtx.lineWidth=2;mapCtx.beginPath();mapCtx.arc(sp.x,sp.y,23,0,Math.PI*2);mapCtx.stroke();
-  landmarkPoints.forEach(p=>{const q=mapPoint(p.x,p.z);mapCtx.fillStyle=p.color;mapCtx.strokeStyle="#17211b";mapCtx.lineWidth=2;mapCtx.beginPath();mapCtx.arc(q.x,q.y,4.5,0,Math.PI*2);mapCtx.fill();mapCtx.stroke();});
-  const pp=mapPoint(player.position.x,player.position.z);
-  mapCtx.fillStyle="#fff";mapCtx.strokeStyle="#17211b";mapCtx.lineWidth=3;mapCtx.beginPath();mapCtx.arc(pp.x,pp.y,5.5,0,Math.PI*2);mapCtx.fill();mapCtx.stroke();
-  mapCtx.fillStyle="#e9e2c9";mapCtx.font="bold 10px Arial";mapCtx.fillText("YOU",Math.min(205,pp.x+8),Math.max(12,pp.y-7));
-}
-
-// Warp gate is now the village arrival marker in Haven safe zone.
-const gate = new THREE.Mesh(new THREE.TorusGeometry(1.6, .08, 10, 48), new THREE.MeshStandardMaterial({ color: 0x75ffd0, emissive: 0x22b985, emissiveIntensity: 1 }));
-gate.rotation.x = Math.PI / 2; gate.position.set(SAFE_SPAWN.x, groundY(SAFE_SPAWN.x, SAFE_SPAWN.z)+.18, SAFE_SPAWN.z); scene.add(gate);
+// warp gate at the spawn point
+const gate = new THREE.Mesh(new THREE.TorusGeometry(1.6, .08, 10, 48), new THREE.MeshStandardMaterial({ color: 0x9a7bff, emissive: 0x7a5bff, emissiveIntensity: 1 }));
+gate.rotation.x = Math.PI / 2; gate.position.set(0, .06, 0); scene.add(gate);
 
 /* ---------- Player + input ---------- */
 const player = new THREE.Group(); scene.add(player);
-let hero = null, heading = Math.PI, speedMult = 1;
+let hero = null, heading = Math.PI, speedMult = 1, moveTarget = null;
 let yaw = 0, pitch = .35, dist = 7;
 const keys = {}; let jx = 0, jy = 0, runToggle = false;
 addEventListener("keydown", e => { keys[e.code] = true; });
@@ -337,13 +268,19 @@ addEventListener("keyup", e => { keys[e.code] = false; });
 addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
 addEventListener("wheel", e => { dist = Math.max(3, Math.min(14, dist + e.deltaY * .005)); }, { passive: true });
 
-let camPtr = null, lx = 0, ly = 0;
-renderer.domElement.addEventListener("pointerdown", e => { if (camPtr === null) { camPtr = e.pointerId; lx = e.clientX; ly = e.clientY; renderer.domElement.setPointerCapture(e.pointerId); } });
+let camPtr = null, lx = 0, ly = 0, tapInfo = null, lastTap = { t: 0, x: 0, y: 0 };
+renderer.domElement.addEventListener("contextmenu", e => e.preventDefault());
+renderer.domElement.addEventListener("pointerdown", e => { if (camPtr === null) { camPtr = e.pointerId; lx = e.clientX; ly = e.clientY; tapInfo = { t: performance.now(), btn: e.button, moved: 0 }; renderer.domElement.setPointerCapture(e.pointerId); } });
 renderer.domElement.addEventListener("pointermove", e => {
   if (e.pointerId !== camPtr) return;
+  if (tapInfo) tapInfo.moved += Math.abs(e.clientX - lx) + Math.abs(e.clientY - ly);
   yaw -= (e.clientX - lx) * .006 * opts.sens; pitch = Math.max(.05, Math.min(1.3, pitch + (e.clientY - ly) * .005 * opts.sens)); lx = e.clientX; ly = e.clientY;
 });
-const endCam = e => { if (e.pointerId === camPtr) camPtr = null; };
+const endCam = e => {
+  if (e.pointerId !== camPtr) return; camPtr = null;
+  if (e.type === "pointerup" && tapInfo && tapInfo.btn === 0 && tapInfo.moved < 8 && performance.now() - tapInfo.t < 350) onTap(e.clientX, e.clientY);   // a click, not a camera drag
+  tapInfo = null;
+};
 renderer.domElement.addEventListener("pointerup", endCam); renderer.domElement.addEventListener("pointercancel", endCam);
 
 // on-screen joystick (touch devices)
@@ -371,22 +308,27 @@ function loop(now) {
   requestAnimationFrame(loop);
   const dt = Math.min((now - prev) / 1000, .1), t = now / 1000; prev = now;
   gate.material.emissiveIntensity = .7 + Math.sin(t * 3) * .3;
-  safeRing.material.emissiveIntensity = .65 + Math.sin(t * 2.2) * .35;
-  if ((mapFrame++ % 8) === 0) drawWorldMap();
   if (hero) {
     let f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - jy;
     let r = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + jx;
-    const mag = dead ? 0 : Math.min(1, Math.hypot(f, r));
-    const run = keys.ShiftLeft || keys.ShiftRight || runToggle || Math.hypot(jx, jy) > .85;
+    let mag = dead ? 0 : Math.min(1, Math.hypot(f, r));
+    let run = keys.ShiftLeft || keys.ShiftRight || runToggle || Math.hypot(jx, jy) > .85;
+    let ddx = -Math.sin(yaw) * f + Math.cos(yaw) * r, ddz = -Math.cos(yaw) * f - Math.sin(yaw) * r;
+    if (mag > .05 || dead) moveTarget = null;                       // keys or the joystick cancel a mouse destination
+    else if (moveTarget) {
+      const tx = moveTarget.x - player.position.x, tz = moveTarget.z - player.position.z;
+      if (Math.hypot(tx, tz) < .35) { const open = moveTarget.shop; moveTarget = null; if (open) openShop(); }
+      else { ddx = tx; ddz = tz; mag = 1; run = moveTarget.run; }     // click = walk, double click = run
+    }
     let speed = 0;
     if (mag > .05) {
-      const dx = -Math.sin(yaw) * f + Math.cos(yaw) * r, dz = -Math.cos(yaw) * f - Math.sin(yaw) * r, len = Math.hypot(dx, dz);
+      const dx = ddx, dz = ddz, len = Math.hypot(dx, dz);
       speed = (run ? 7 : 3.5) * speedMult * mag;
       const mx = dx / len * speed * dt, mz = dz / len * speed * dt, p = player.position;
       if (!blocked(p.x + mx, p.z + mz)) { p.x += mx; p.z += mz; }
       else if (!blocked(p.x + mx, p.z)) p.x += mx;
       else if (!blocked(p.x, p.z + mz)) p.z += mz;
-      else speed = 0;
+      else { speed = 0; moveTarget = null; }
       let diff = Math.atan2(dx, dz) - heading; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
       if (!casting) heading += diff * Math.min(1, dt * 12);
     }
@@ -436,6 +378,8 @@ async function loadBonusRows() {
 async function loadExtras() {
   const r = await db.from("character_cores").select("cores").eq("character_id", CH.id).maybeSingle();
   coresOk = !r.error && !!r.data; cores = coresOk ? r.data.cores : 0;
+  const cr = await db.from("character_coins").select("coins").eq("character_id", CH.id).maybeSingle();
+  coinsOk = !cr.error && !!cr.data; coins = coinsOk ? Number(cr.data.coins) : 0; updateCoins();
   await loadBonusRows();
 }
 function calcBonus() {            // a set bonus is active while enough pieces of that set are worn
@@ -466,14 +410,53 @@ function renderSets() {
   });
   if (!box.children.length) box.appendChild(el("span", "", "Wear 2 pieces of the same set to unlock a random bonus."));
 }
-function statLine(r) { return BON.filter(([k]) => r.items[k]).map(([k, l]) => "+" + itemStat(r, k) + " " + l.slice(0, 3)).join("  ") || "No bonus"; }
-function card(r, equipped) {
-  const lv = lvOf(r), c = el("div", "card" + (lv >= 7 ? " max" : lv >= 5 ? " hot" : "")), ic = el("div", "ico2");
-  ic.innerHTML = Icons.forItem(r); if (lv) ic.appendChild(el("b", "lvl", "+" + lv));
-  const info = el("div", "info"); info.append(el("b", "", r.items.name), el("span", "", SLOT_NAME[r.slot] + ": " + statLine(r)));
-  const acts = el("div", "acts"), b1 = el("button", "", equipped ? "Remove" : "Equip"); b1.onclick = () => (equipped ? unequip(r) : equip(r)); acts.appendChild(b1);
-  if (coresOk) { const cost = lv + 1, b2 = el("button", "up", lv >= 7 ? "MAX" : "Upgrade " + cost); b2.disabled = lv >= 7 || cores < cost; b2.onclick = () => upgrade(r); acts.appendChild(b2); }
-  c.append(ic, info, acts); return c;
+const TIER_COL = { 1: "#c9a47a", 2: "#8fd07a", 3: "#ffd860" };
+const coarse = matchMedia("(pointer:coarse)").matches;
+const tipEl = el("div", "tip"), ctxEl = el("div", "ctx"); document.body.append(tipEl, ctxEl);
+let ctxOpen = false;
+function placeAt(box, x, y) {
+  box.style.display = "block"; const w = box.offsetWidth, h = box.offsetHeight;
+  box.style.left = Math.max(4, Math.min(x + 14, innerWidth - w - 4)) + "px"; box.style.top = Math.max(4, Math.min(y + 14, innerHeight - h - 4)) + "px";
+}
+function hideTip() { tipEl.style.display = "none"; }
+function showTipText(title, sub, e) { tipEl.innerHTML = ""; tipEl.append(el("b", "tname", title), el("div", "tsub", sub)); placeAt(tipEl, e.clientX, e.clientY); }
+function showTip(r, e, hint) {          // item details, shown while the mouse hovers over an item
+  if (ctxOpen) return;
+  const it = r.items, lv = lvOf(r); tipEl.innerHTML = "";
+  const name = el("b", "tname", it.name + (lv ? " +" + lv : "")); name.style.color = TIER_COL[it.tier];
+  tipEl.append(name, el("div", "tsub", SLOT_NAME[r.slot] + " | " + Icons.TIER_NAMES[it.tier] + (it.class_req ? " | " + LABEL[it.class_req] + " only" : "")));
+  let any = false;
+  BON.forEach(([k, l]) => { if (!it[k]) return; any = true; const row = el("div", "trow", l + " +" + itemStat(r, k)); if (itemStat(r, k) !== it[k]) row.appendChild(el("small", "", " (" + it[k] + " base)")); tipEl.appendChild(row); });
+  if (!any) tipEl.appendChild(el("div", "tmute", "No stat bonus"));
+  if (lv) tipEl.appendChild(el("div", "tmute", "Upgrade level +" + lv + " of 7"));
+  if (r.slot !== "weapon") { const n = inv.filter(x => x.equipped && x.slot !== "weapon" && x.items.tier === it.tier).length; tipEl.appendChild(el("div", "tmute", Icons.TIER_NAMES[it.tier] + " set: " + n + " of 5 worn")); }
+  if (hint) tipEl.appendChild(el("div", "thint", hint));
+  placeAt(tipEl, e.clientX, e.clientY);
+}
+function openMenu(x, y, title, actions) {
+  ctxEl.innerHTML = ""; ctxEl.appendChild(el("div", "ctitle", title));
+  actions.forEach(a => { const b = el("button", "", a.label); b.disabled = !!a.disabled; b.onclick = () => { closeMenu(); a.fn(); }; ctxEl.appendChild(b); });
+  hideTip(); placeAt(ctxEl, x, y); ctxOpen = true;
+}
+function closeMenu() { ctxEl.style.display = "none"; ctxOpen = false; }
+addEventListener("pointerdown", e => { if (ctxOpen && !ctxEl.contains(e.target)) closeMenu(); }, true);
+function tile(r, o) {
+  const lv = lvOf(r), b = el("button", "tile" + (lv >= 7 ? " max" : lv >= 5 ? " hot" : ""));
+  b.innerHTML = Icons.forItem(r); if (lv) b.appendChild(el("b", "lvl", "+" + lv));
+  b.onmouseenter = e => showTip(r, e, o.hint); b.onmousemove = e => { if (!ctxOpen) placeAt(tipEl, e.clientX, e.clientY); }; b.onmouseleave = hideTip;
+  b.oncontextmenu = e => { e.preventDefault(); o.menu(e); };
+  if (o.click && (coarse || o.mouseClick)) b.onclick = e => o.click(e);
+  if (o.dbl) b.ondblclick = o.dbl;
+  return b;
+}
+function emptyTile(slot) {
+  const b = el("button", "tile empty"); b.innerHTML = Icons.empty(slot);
+  b.onmouseenter = e => showTipText(SLOT_NAME[slot], "Empty slot", e); b.onmousemove = e => placeAt(tipEl, e.clientX, e.clientY); b.onmouseleave = hideTip; return b;
+}
+function ownedMenu(r, e) {
+  const lv = lvOf(r), cost = lv + 1, acts = [{ label: r.equipped ? "Remove" : "Equip", fn: () => (r.equipped ? unequip(r) : equip(r)) }];
+  if (coresOk) acts.push({ label: lv >= 7 ? "Upgrade (max level)" : "Upgrade for " + cost + " cores", disabled: lv >= 7 || cores < cost, fn: () => upgrade(r) });
+  openMenu(e.clientX, e.clientY, r.items.name + (lv ? " +" + lv : ""), acts);
 }
 function renderInv() {
   const cl = $("coresline"); cl.innerHTML = "";
@@ -488,16 +471,15 @@ function renderInv() {
   const eq = $("eq"); eq.innerHTML = "";
   SLOTS.forEach(s => {
     const r = eqRows.find(x => x.slot === s);
-    if (r) { eq.appendChild(card(r, true)); return; }
-    const d = el("div", "card empty"), ic = el("div", "ico2"), inf = el("div", "info"); ic.innerHTML = Icons.empty(s); inf.append(el("b", "", SLOT_NAME[s]), el("span", "", "Empty")); d.append(ic, inf); eq.appendChild(d);
+    eq.appendChild(r ? tile(r, { menu: e => ownedMenu(r, e), dbl: () => unequip(r), hint: "Right-click: remove or upgrade" }) : emptyTile(s));
   });
   const chips = $("chips"); chips.innerHTML = "";
   ["all", ...SLOTS].forEach(f => { const b = el("button", f === filter ? "on" : "", f === "all" ? "All" : SLOT_NAME[f]); b.onclick = () => { filter = f; renderInv(); }; chips.appendChild(b); });
   const bag = $("bag"); bag.innerHTML = "";
   inv.filter(r => !r.equipped && (filter === "all" || r.slot === filter))
     .sort((a, b) => SLOTS.indexOf(a.slot) - SLOTS.indexOf(b.slot) || a.items.tier - b.items.tier)
-    .forEach(r => bag.appendChild(card(r, false)));
-  if (!bag.children.length) bag.appendChild(el("span", "", inv.length ? "Nothing here." : "Bag is empty."));
+    .forEach(r => bag.appendChild(tile(r, { menu: e => ownedMenu(r, e), click: e => ownedMenu(r, e), dbl: () => equip(r), hint: "Right-click: equip or upgrade" })));
+  if (!bag.children.length) bag.appendChild(el("span", "", inv.length ? "Nothing here." : "Bag is empty. Visit the merchant!"));
 }
 async function equip(r) {
   invMsg(""); const { error } = await db.rpc("equip_item", { p_ci: r.id });
@@ -520,6 +502,116 @@ async function upgrade(r) {
 function toggleInv() { $("inv").classList.toggle("open"); renderInv(); }
 $("invbtn").onclick = toggleInv;
 addEventListener("keydown", e => { if (e.code === "KeyI") toggleInv(); });
+
+/* ---------- Coins, merchant NPC and shop ---------- */
+const COIN_SVG = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#ffd860" stroke="#8a5f12" stroke-width="2"/><circle cx="12" cy="12" r="6" fill="none" stroke="#c8962a" stroke-width="1.5"/></svg>';
+$("coinicon").innerHTML = COIN_SVG; $("shopcoinico").innerHTML = COIN_SVG;
+let coins = 0, coinsOk = false, shopItems = [], shopTab = "armor", npc = null, npcNear = false;
+const NPC_POS = { x: 5, z: 2 };
+function updateCoins() { $("coinrow").style.display = coinsOk ? "flex" : "none"; $("coinn").textContent = coins.toLocaleString(); $("shopcoins").textContent = coins.toLocaleString(); }
+function popLabel(d, text, cls) {
+  const v = new THREE.Vector3(d.x, groundY(d.x, d.z) + 2.6, d.z).project(cam); if (v.z > 1) return;
+  const e = el("div", "pop " + cls, text); e.style.left = ((v.x + 1) / 2 * innerWidth) + "px"; e.style.top = ((1 - v.y) / 2 * innerHeight) + "px";
+  $("pops").appendChild(e); setTimeout(() => e.remove(), 900);
+}
+async function rewardKill(d) {          // +10 coins for every training dummy you destroy
+  if (!coinsOk) return;
+  const { data, error } = await db.rpc("claim_kill_reward", { p_char: CH.id });
+  if (error || data == null) return;
+  const gain = Number(data) - coins; coins = Number(data); updateCoins(); if (gain > 0) popLabel(d, "+" + gain + " coins", "coin");
+}
+async function spawnNpc() {
+  try {
+    const c = await Char3D.create({ gender: "female", hair: 1, skin: "#f1c27d", hcol: "#7a4a21", gear: { helmet: 0, armor: 1, gloves: 0, pants: 1, boots: 1 } });
+    c.x = NPC_POS.x; c.z = NPC_POS.z; c.root.position.set(c.x, groundY(c.x, c.z), c.z); c.root.rotation.y = Math.atan2(-c.x, 3 - c.z);
+    scene.add(c.root); c.root.traverse(n => { if (n.isMesh) n.castShadow = true; });
+    colliders.push({ x: c.x, z: c.z, r: .55 }); npc = c;
+  } catch (e) { console.warn("Merchant could not load", e); }
+}
+const marker = new THREE.Mesh(new THREE.RingGeometry(.35, .5, 28), new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: .9, side: THREE.DoubleSide }));
+marker.rotation.x = -Math.PI / 2; marker.visible = false; scene.add(marker);
+function updateNpc(dt) {
+  marker.visible = !!moveTarget;
+  if (moveTarget) { marker.position.set(moveTarget.x, groundY(moveTarget.x, moveTarget.z) + .08, moveTarget.z); marker.scale.setScalar(1 + .15 * Math.sin(performance.now() / 150)); }
+  if (!npc) return; npc.update(dt);
+  const p = player.position, dx = p.x - npc.x, dz = p.z - npc.z, d = Math.hypot(dx, dz), tag = $("npctag");
+  if (d < 9) { let diff = Math.atan2(dx, dz) - npc.root.rotation.y; diff = Math.atan2(Math.sin(diff), Math.cos(diff)); npc.root.rotation.y += diff * Math.min(1, dt * 5); }
+  npcNear = d < 3.2;
+  const v = new THREE.Vector3(npc.x, npc.root.position.y + 2.15, npc.z).project(cam);
+  if (v.z < 1 && d < 25) {
+    tag.style.display = "block"; tag.style.left = ((v.x + 1) / 2 * innerWidth) + "px"; tag.style.top = ((1 - v.y) / 2 * innerHeight) + "px";
+    tag.innerHTML = "Merchant" + (npcNear ? "<br><small>" + (coarse ? "tap her" : "press E or click her") + " to shop</small>" : "");
+  } else tag.style.display = "none";
+}
+function rayFrom(x, y) { const r = new THREE.Raycaster(); r.setFromCamera(new THREE.Vector2(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1), cam); return r.ray; }
+function pickGround(ray) {              // walk along the mouse ray until it dips below the terrain
+  const o = ray.origin, d = ray.direction; let prev = 0;
+  for (let t = .5; t < 140; t += .5) {
+    if (o.y + d.y * t <= groundY(o.x + d.x * t, o.z + d.z * t)) {
+      let lo = prev, hi = t;
+      for (let i = 0; i < 8; i++) { const m = (lo + hi) / 2; if (o.y + d.y * m <= groundY(o.x + d.x * m, o.z + d.z * m)) hi = m; else lo = m; }
+      return { x: o.x + d.x * hi, z: o.z + d.z * hi };
+    }
+    prev = t;
+  }
+  return null;
+}
+function onTap(x, y) {                  // one click walks there, a quick second click runs there
+  if (!hero || dead || $("shop").classList.contains("open")) return;
+  const now = performance.now(), dbl = now - lastTap.t < 350 && Math.hypot(x - lastTap.x, y - lastTap.y) < 40; lastTap = { t: now, x, y };
+  const ray = rayFrom(x, y);
+  if (npc && ray.distanceToPoint(new THREE.Vector3(npc.x, npc.root.position.y + 1, npc.z)) < 1) {
+    const p = player.position, d = Math.hypot(npc.x - p.x, npc.z - p.z);
+    if (d < 3.2) openShop(); else moveTarget = { x: npc.x + (p.x - npc.x) / d * 1.8, z: npc.z + (p.z - npc.z) / d * 1.8, run: dbl, shop: true };
+    return;
+  }
+  const g = pickGround(ray); if (g && !blocked(g.x, g.z)) moveTarget = { x: g.x, z: g.z, run: dbl };
+}
+async function loadShop() {
+  if (shopItems.length) return;
+  const r = await db.from("items").select("id,name,slot,tier,color,class_req,price,vitality,might,agility,defense,luck").order("tier");
+  shopItems = r.error ? [] : r.data;
+}
+function openShop() { if (!CH) return; closeMenu(); hideTip(); $("shopmsg").textContent = ""; $("shop").classList.add("open"); loadShop().then(renderShop); }
+function closeShop() { $("shop").classList.remove("open"); hideTip(); closeMenu(); }
+$("shopx").onclick = closeShop;
+addEventListener("keydown", e => { if (e.code === "KeyE" && npcNear && !$("shop").classList.contains("open") && !dead) openShop(); });
+function buyMenu(it, owned, e) { openMenu(e.clientX, e.clientY, it.name, [{ label: owned ? "Already owned" : "Buy for " + it.price + " coins", disabled: owned || coins < it.price, fn: () => buyItem(it) }]); }
+function shopCell(it) {
+  const row = { item_id: it.id, slot: it.slot, items: it, upgrade_level: 0 }, owned = inv.some(r => r.item_id === it.id), wrap = el("div", "shopcell" + (owned ? " owned" : ""));
+  const t = tile(row, { hint: owned ? "You already own this item" : "Click to buy for " + it.price + " coins", menu: e => buyMenu(it, owned, e), click: e => buyMenu(it, owned, e), mouseClick: true });
+  wrap.append(t, el("span", "", owned ? "Owned" : it.price + " coins")); return wrap;
+}
+function coreCell(q) {
+  const wrap = el("div", "shopcell"), b = el("button", "tile"); b.innerHTML = Icons.draw("core", 1); b.appendChild(el("b", "lvl", "x" + q));
+  const open = e => openMenu(e.clientX, e.clientY, q + " core" + (q > 1 ? "s" : ""), [{ label: "Buy for " + q * 20 + " coins", disabled: coins < q * 20, fn: () => buyCores(q) }]);
+  b.onmouseenter = e => showTipText("Core x" + q, "Upgrade material. 20 coins each.", e); b.onmousemove = e => { if (!ctxOpen) placeAt(tipEl, e.clientX, e.clientY); }; b.onmouseleave = hideTip;
+  b.onclick = open; b.oncontextmenu = e => { e.preventDefault(); open(e); };
+  wrap.append(b, el("span", "", q * 20 + " coins")); return wrap;
+}
+function renderShop() {
+  updateCoins();
+  const tabs = $("shoptabs"); tabs.innerHTML = "";
+  [["armor", "Armor"], ["weapons", "Weapons"], ["cores", "Cores"]].forEach(([k, l]) => { const b = el("button", k === shopTab ? "on" : "", l); b.onclick = () => { shopTab = k; renderShop(); }; tabs.appendChild(b); });
+  const body = $("shopbody"); body.innerHTML = "";
+  if (!coinsOk || (shopItems.length && shopItems.every(i => !i.price))) { body.textContent = "The shop is not ready yet. Run the Part 10 SQL file in Supabase, then reload the game."; return; }
+  if (shopTab === "cores") { const row = el("div", "shoprow"), cells = el("div", "shopcells"); [1, 5, 10].forEach(q => cells.appendChild(coreCell(q))); row.append(el("b", "", "Cores (upgrade material)"), cells); body.appendChild(row); return; }
+  const slots = shopTab === "weapons" ? ["weapon"] : ["helmet", "armor", "gloves", "pants", "boots"];
+  slots.forEach(sl => {
+    const list = shopItems.filter(i => i.slot === sl && (!i.class_req || i.class_req === CH.class)).sort((a, b) => a.tier - b.tier);
+    const row = el("div", "shoprow"), cells = el("div", "shopcells"); list.forEach(i => cells.appendChild(shopCell(i)));
+    row.append(el("b", "", sl === "weapon" ? "Weapons for your class" : SLOT_NAME[sl]), cells); body.appendChild(row);
+  });
+}
+async function afterBuy(msg) { await loadInv(); await loadExtras(); recalcVitals(); renderShop(); renderInv(); applyLook(); notice(msg); }
+async function buyItem(it) {
+  $("shopmsg").textContent = ""; const { error } = await db.rpc("buy_item", { p_char: CH.id, p_item: it.id });
+  if (error) { $("shopmsg").textContent = error.message; return; } afterBuy("Bought " + it.name);
+}
+async function buyCores(q) {
+  $("shopmsg").textContent = ""; const { error } = await db.rpc("buy_cores", { p_char: CH.id, p_qty: q });
+  if (error) { $("shopmsg").textContent = error.message; return; } afterBuy("Bought " + q + " core" + (q > 1 ? "s" : ""));
+}
 
 /* ---------- Skills + combat ---------- */
 const ICON = {
@@ -589,7 +681,7 @@ function hitDummy(d, mult, o) {
   if (o.stun) d.stun = now + o.stun;
   if (o.freeze) d.freeze = now + o.freeze;
   popNumber(d, r);
-  if (d.hp <= 0) { d.dead = true; d.group.visible = false; d.bar.style.display = "none"; d.respawn = now + 5000; }
+  if (d.hp <= 0) { d.dead = true; d.group.visible = false; d.bar.style.display = "none"; d.respawn = now + 5000; rewardKill(d); }
 }
 function addFx(obj, dur, update) { scene.add(obj); fxs.push({ obj, t0: performance.now(), dur, update }); }
 function basic(color, op) { return new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op || .8, side: THREE.DoubleSide }); }
@@ -676,7 +768,7 @@ addEventListener("keydown", e => {
   if (e.code === "Digit2" || e.code === "Numpad2") useSkill(1);
 });
 function updateCombat(now, dt) {
-  updateVitals(dt);
+  updateVitals(dt); updateNpc(dt);
   for (let i = pending.length - 1; i >= 0; i--) if (now >= pending[i].at) { const f = pending[i].fn; pending.splice(i, 1); f(); }
   for (let i = projs.length - 1; i >= 0; i--) {
     const q = projs[i], step = q.speed * dt; let done = false;
@@ -746,7 +838,7 @@ function takeDamage(n) {
   const h = $("hurt"); h.classList.add("on"); setTimeout(() => h.classList.remove("on"), 90);
   if (hp <= 0) {
     dead = true; casting = null; $("dead").classList.add("on");
-    setTimeout(() => { hp = maxHp; mp = maxMp; player.position.set(SAFE_SPAWN.x, groundY(SAFE_SPAWN.x, SAFE_SPAWN.z), SAFE_SPAWN.z); dead = false; $("dead").classList.remove("on"); }, 2500);
+    setTimeout(() => { hp = maxHp; mp = maxMp; player.position.set(0, groundY(0, 3), 3); dead = false; $("dead").classList.remove("on"); }, 2500);
   }
 }
 const menu = $("menu"), optsBox = $("opts");
@@ -760,7 +852,7 @@ $("oShadow").onchange = e => { opts.shadows = e.target.checked; applyOpts(); };
 $("oPops").onchange = e => { opts.pops = e.target.checked; applyOpts(); };
 $("oSens").oninput = e => { opts.sens = parseFloat(e.target.value); applyOpts(); };
 $("oHurt").onclick = () => takeDamage(100);
-addEventListener("keydown", e => { if (e.code === "Escape") { menu.classList.remove("open"); optsBox.classList.remove("open"); } });
+addEventListener("keydown", e => { if (e.code === "Escape") { menu.classList.remove("open"); optsBox.classList.remove("open"); closeShop(); } });
 applyOpts();
 
 /* ---------- Load the chosen character ---------- */
@@ -776,9 +868,9 @@ applyOpts();
     const L = Char3D.fromRows(inv);
     hero = await Char3D.create({ gender: c.gender, hair: c.hair_style, skin: c.skin_color, hcol: c.hair_color, gear: L.gear, weapon: L.weapon, upgrades: L.upgrades });
   } catch (e) { return fail("Could not load the 3D character: " + e.message); }
-  player.add(hero.root); shadowize();
+  player.add(hero.root); shadowize(); spawnNpc();
   if (!hero.partsOk) notice("Old character file on the server: upload the newest male.glb and female.glb");
-  recalcVitals(); buildSkillBar(); player.position.set(SAFE_SPAWN.x, groundY(SAFE_SPAWN.x, SAFE_SPAWN.z), SAFE_SPAWN.z);
+  recalcVitals(); buildSkillBar(); player.position.set(0, groundY(0, 3), 3);
   speedMult = 1 + c.agility / 4000;               // Agility makes you a bit faster (up to +50%)
   $("wn").textContent = c.name;
   $("wm").textContent = "Lv " + c.level + " " + LABEL[c.class];
