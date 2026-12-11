@@ -14,7 +14,7 @@ const Char3D = (() => {
     male:   [{ n: "Parted", p: ["Hair_SimpleParted"] }, { n: "Buzzed", p: ["Hair_Buzzed"] }, { n: "Parted + beard", p: ["Hair_SimpleParted", "Hair_Beard"] }, { n: "Buzzed + beard", p: ["Hair_Buzzed", "Hair_Beard"] }],
     female: [{ n: "Long", p: ["Hair_Long"] }, { n: "Buns", p: ["Hair_Buns"] }, { n: "Buzzed", p: ["Hair_BuzzedFemale"] }, { n: "Bald", p: [] }]
   };
-  const V = "?v=5";                                // bump this number whenever model files change, so browsers re-download them
+  const V = "?v=6";                                // bump this number whenever model files change, so browsers re-download them
   const OUTFIT_OF_TIER = { 1: "peasant", 2: "ranger", 3: "ranger" };
   const SLOTS = ["helmet", "armor", "gloves", "pants", "boots"];
   const GLOW_I = [0, .10, .16, .24, .34, .46, .60, .80];                       // shine strength per upgrade level
@@ -24,11 +24,13 @@ const Char3D = (() => {
   const BASE_LIN = Math.pow(0.85, 2.2);          // skin and hair textures are stored at 85% brightness
   const loader = new THREE.GLTFLoader();
   const load = url => new Promise((ok, err) => loader.load(url, ok, undefined, () => err(new Error("Could not load " + url))));
-  const tint = hex => new THREE.Color(hex).convertSRGBToLinear().multiplyScalar(1 / BASE_LIN);
+  // Colour handling: the test page uses sRGB output (api.linear = false). The game renders without colour management, so it sets Char3D.linear = true.
+  const tint = hex => { const col = new THREE.Color(hex); return api.linear ? col.multiplyScalar(1 / 0.85) : col.convertSRGBToLinear().multiplyScalar(1 / BASE_LIN); };
+  const fixEnc = root => { if (!api.linear) return; root.traverse(n => { if (!n.isMesh) return; [].concat(n.material).forEach(m => { ["map", "emissiveMap"].forEach(k => { if (m[k]) m[k].encoding = THREE.LinearEncoding; }); }); }); };
   let clipsP = null, tier3P = null, glowTex = null;
   const loadClips = () => clipsP || (clipsP = load("models/animations.glb" + V).then(g => { const c = {}; g.animations.forEach(a => { c[a.name] = a; }); return c; }));
   const loadTier3 = () => tier3P || (tier3P = new Promise((ok, err) => new THREE.TextureLoader().load("models/outfits/ranger_tier3.jpg" + V,
-    t => { t.flipY = false; t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; ok(t); }, undefined, () => err(new Error("Could not load ranger_tier3.jpg")))));
+    t => { t.flipY = false; t.encoding = api.linear ? THREE.LinearEncoding : THREE.sRGBEncoding; t.anisotropy = 4; ok(t); }, undefined, () => err(new Error("Could not load ranger_tier3.jpg")))));
   function spriteTex() {
     if (glowTex) return glowTex;
     const cv = document.createElement("canvas"); cv.width = cv.height = 64; const g = cv.getContext("2d"), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -84,7 +86,7 @@ const Char3D = (() => {
       hairWithHelmet: o.hairWithHelmet !== false, outfits: {}, outfitP: {}, hair: [], hairMats: [], skinMats: [], bodyHair: [], parts: {}, hairTok: 0, gearTok: 0,
       weapon: null, tweak: {}, sparks: {}, setAura: null, setTier: 0 };
     const g = await load("models/characters/" + o.gender + ".glb" + V);
-    c.root = g.scene; c.mixer = new THREE.AnimationMixer(c.root); c.clips = await loadClips();
+    fixEnc(g.scene); c.root = g.scene; c.mixer = new THREE.AnimationMixer(c.root); c.clips = await loadClips();
     c.fx = new THREE.Group(); c.root.add(c.fx);
     c.root.traverse(n => {
       if (!n.isSkinnedMesh) return;
@@ -118,7 +120,7 @@ const Char3D = (() => {
       c.style = i; const tk = ++c.hairTok, meshes = [];
       for (const p of HAIR[c.gender][i].p) {
         const hg = await load("models/hair/" + p + ".glb" + V); if (tk !== c.hairTok) return;
-        let m = null; hg.scene.traverse(n => { if (n.isSkinnedMesh) m = n; });
+        fixEnc(hg.scene); let m = null; hg.scene.traverse(n => { if (n.isSkinnedMesh) m = n; });
         attach(c, m); m.userData.part = p; meshes.push(m);
       }
       c.hair.forEach(m => m.parent && m.parent.remove(m)); c.hair = meshes;
@@ -126,7 +128,7 @@ const Char3D = (() => {
       c.setColors(); c.refreshVisibility();
     };
     c.getOutfit = name => c.outfitP[name] || (c.outfitP[name] = load("models/outfits/" + c.gender + "_" + name + ".glb" + V).then(og => {
-      const pieces = []; og.scene.traverse(n => { if (n.isSkinnedMesh && n.name.indexOf("__") > 0) pieces.push(n); });
+      fixEnc(og.scene); const pieces = []; og.scene.traverse(n => { if (n.isSkinnedMesh && n.name.indexOf("__") > 0) pieces.push(n); });
       pieces.forEach(m => {
         attach(c, m); m.visible = false; m.userData.slot = m.name.split("__")[0];
         m.userData.isSkin = /Skin/.test(m.material.name);
@@ -209,13 +211,15 @@ const Char3D = (() => {
       Object.keys(c.sparks).forEach(k => c.sparks[k].userData.step(dt));
       if (c.setAura) { const u = c.setAura.userData; u.r1.rotation.z += dt * .8; u.r2.rotation.z -= dt * 1.1; u.colMat.uniforms.uTime.value = c.t; }
     };
-    c.play = name => {
+    c.play = (name, ts) => {
       const clip = c.clips[name]; if (!clip) return; c.anim = name;
       const a = c.mixer.clipAction(clip), loops = /Loop|Idle/.test(name);
       a.reset(); a.setLoop(loops ? THREE.LoopRepeat : THREE.LoopOnce, Infinity); a.clampWhenFinished = !loops;
       if (c.action && c.action !== a) a.crossFadeFrom(c.action, .2, false);
-      a.play(); c.action = a;
+      a.timeScale = ts || 1; a.play(); c.action = a;
     };
+    c.setTimeScale = ts => { if (c.action) c.action.timeScale = ts; };
+    c.setLook = async look => { await c.setGear(look.gear); c.setWeapon(look.weapon); c.setUpgrades(look.upgrades); };
     c.mixer.addEventListener("finished", () => { if (c.anim !== "Death01") c.play(c.idle); });
     c.dispose = () => { c.mixer.stopAllAction(); if (c.root.parent) c.root.parent.remove(c.root); };
 
@@ -227,5 +231,17 @@ const Char3D = (() => {
     c.play(c.idle);
     return c;
   }
-  return { create, loadClips, HAIR, SLOTS };
+  // Turn character_items rows (with items(tier)) into what create() and setLook() expect
+  function fromRows(rows) {
+    const gear = { helmet: 0, armor: 0, gloves: 0, pants: 0, boots: 0 }, upgrades = { helmet: 0, armor: 0, gloves: 0, pants: 0, boots: 0, weapon: 0 };
+    let weapon = null;
+    (rows || []).forEach(r => {
+      if (!r.equipped || !r.items) return;
+      if (r.slot === "weapon") { weapon = { type: String(r.item_id).split("_")[0], tier: r.items.tier }; upgrades.weapon = r.upgrade_level || 0; }
+      else { gear[r.slot] = r.items.tier; upgrades[r.slot] = r.upgrade_level || 0; }
+    });
+    return { gear, weapon, upgrades };
+  }
+  const api = { create, loadClips, fromRows, HAIR, SLOTS, linear: false, DEFAULT_WEAPON: { warrior: "sword", archer: "bow", mage: "staff" } };
+  return api;
 })();
