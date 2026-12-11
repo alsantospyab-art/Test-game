@@ -60,7 +60,6 @@
       <h2>Appearance</h2>
       <div class="opt"><span>Gender</span><div class="seg" id="gender"><button data-v="male">Male</button><button data-v="female">Female</button></div></div>
       <div class="opt"><span>Hair</span><div class="step" id="hair"><button data-d="-1">-</button><b></b><button data-d="1">+</button></div></div>
-      <div class="opt"><span>Face</span><div class="step" id="face"><button data-d="-1">-</button><b></b><button data-d="1">+</button></div></div>
       <div class="opt"><span>Skin</span><div class="sw" id="skin"></div></div>
       <div class="opt"><span>Hair color</span><div class="sw" id="hcol"></div></div>
       <div class="pts"><h2 style="margin:0">Attributes</h2><div>Points left <b id="left">2000</b></div></div>
@@ -70,7 +69,9 @@
   </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="js/hero.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="js/weapons3d.js"></script>
+<script src="js/char3d.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="js/config.js"></script>
 <script src="js/auth.js"></script>
@@ -109,16 +110,24 @@ view.addEventListener("pointerdown",e=>{dragging=true;lastX=e.clientX;view.setPo
 view.addEventListener("pointermove",e=>{if(dragging){spin+=(e.clientX-lastX)*0.012;lastX=e.clientX;}});
 view.addEventListener("pointerup",()=>{dragging=false;view.style.cursor="grab";});
 
-function rebuild(){
-  if(hero){ scene.remove(hero); disposeHero(hero); }
-  hero = buildHero(S); hero.rotation.y = spin; scene.add(hero);
+Char3D.linear = true;
+let lastGender = null, token = 0;
+async function rebuild(){
+  const tk = ++token, w = { type: Char3D.DEFAULT_WEAPON[S.cls], tier: 1 };
+  try {
+    if (hero && lastGender === S.gender) { hero.setColors(S.skin, S.hcol); hero.setWeapon(w); await hero.setHair(S.hair); return; }
+    const nh = await Char3D.create({ gender: S.gender, hair: S.hair, skin: S.skin, hcol: S.hcol, weapon: w });
+    if (tk !== token) { nh.dispose(); return; }
+    if (hero) hero.dispose();
+    hero = nh; lastGender = S.gender; scene.add(hero.root);
+  } catch (e) { showMsg($("msg"), "3D preview problem: " + e.message, "err"); }
 }
 let t0 = performance.now();
 (function loop(now){
   requestAnimationFrame(loop);
   const dt = ((now||t0)-t0)/1000; t0 = now||t0;
   if(!dragging) spin += dt*0.5;
-  if(hero){ hero.rotation.y = spin; hero.position.y = Math.sin((now||0)/600)*0.015; }
+  if(hero){ hero.root.rotation.y = spin; hero.update(dt); }
   renderer.render(scene,cam);
 })();
 
@@ -132,7 +141,7 @@ function buildUI(){
   });
   $("gender").querySelectorAll("button").forEach(b=>b.onclick=()=>{S.gender=b.dataset.v;sync();});
   const stepper=(id,key,n)=>$(id).querySelectorAll("button").forEach(b=>b.onclick=()=>{S[key]=(S[key]+ +b.dataset.d+n)%n;sync();});
-  stepper("hair","hair",HAIR_N); stepper("face","face",FACE_N);
+  stepper("hair","hair",HAIR_N);
   const sw=(id,list,key)=>list.forEach(col=>{const b=document.createElement("button");b.style.background=col;b.dataset.c=col;b.setAttribute("aria-label",col);b.onclick=()=>{S[key]=col;sync();};$(id).appendChild(b);});
   sw("skin",SKINS,"skin"); sw("hcol",HAIRS,"hcol");
   const box=$("stats");
@@ -150,7 +159,7 @@ function buildUI(){
 function sync(redraw=true){
   document.querySelectorAll("#cls button").forEach(b=>b.classList.toggle("on",b.dataset.k===S.cls));
   document.querySelectorAll("#gender button").forEach(b=>b.classList.toggle("on",b.dataset.v===S.gender));
-  $("hair").querySelector("b").textContent=S.hair+1; $("face").querySelector("b").textContent=S.face+1;
+  $("hair").querySelector("b").textContent=Char3D.HAIR[S.gender][S.hair].n;
   document.querySelectorAll("#skin button").forEach(b=>b.classList.toggle("on",b.dataset.c===S.skin));
   document.querySelectorAll("#hcol button").forEach(b=>b.classList.toggle("on",b.dataset.c===S.hcol));
   STATS.forEach(([k])=>{$("r_"+k).value=S.stats[k];$("n_"+k).value=S.stats[k];});
@@ -170,7 +179,7 @@ async function save(){
   if(!slot){ btn.disabled=false; return showMsg(msg,"All 3 slots are full. Delete a character first.","err"); }
   const { error } = await db.from("characters").insert({
     user_id:session.user.id, slot, name, class:S.cls, gender:S.gender,
-    hair_style:S.hair, face:S.face, skin_color:S.skin, hair_color:S.hcol, ...S.stats
+    hair_style:S.hair, face:0, skin_color:S.skin, hair_color:S.hcol, ...S.stats
   });
   btn.disabled=false;
   if(error) return showMsg(msg, error.code==="23505" ? "That name is already taken." : error.message, "err");

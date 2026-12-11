@@ -84,6 +84,27 @@
   #hurt.on{opacity:1;transition:none}
   .sk.nomp{opacity:.5}
   .sk .mp{position:absolute;bottom:3px;right:6px;font:600 11px "Inter",sans-serif;color:#7ab8ff}
+  .eq,.bag{grid-template-columns:1fr}
+  .card{display:flex;gap:8px;align-items:center;padding:6px;border:1px solid var(--line);border-radius:8px;background:#0f0c1f}
+  .card.hot{box-shadow:0 0 8px #ffa02099}
+  .card.max{box-shadow:0 0 14px #ffd860;border-color:#ffd860}
+  .card.empty{opacity:.75}
+  .ico2{position:relative;width:48px;height:48px;flex:none;background:#1a1530;border-radius:6px}
+  .ico2 svg{width:48px;height:48px;display:block}
+  .lvl{position:absolute;right:-3px;bottom:-3px;background:#000c;color:#ffd860;font:700 11px "Inter",sans-serif;padding:0 4px;border-radius:4px}
+  .card .info{flex:1;min-width:0;font-size:12px}
+  .card .info b{display:block;font-size:12px}
+  .card .info span{color:var(--mute);font-size:11px}
+  .acts{display:flex;flex-direction:column;gap:4px}
+  .acts button{background:#0f0c1f;border:1px solid var(--line);color:var(--text);border-radius:5px;padding:4px 8px;font:inherit;font-size:11px;cursor:pointer}
+  .acts button.up{border-color:var(--gold);color:var(--gold)}
+  .acts button:disabled{opacity:.4;cursor:default}
+  .corebox{display:flex;align-items:center;gap:8px;margin-bottom:10px;padding:6px 8px;background:#0f0c1f;border:1px solid var(--line);border-radius:8px}
+  .corebox .coreico{width:30px;height:30px}.corebox svg{width:30px;height:30px}
+  .corebox small{color:var(--mute);font-size:11px;margin-left:auto}
+  .setname{font:700 12px "Cinzel",serif;color:var(--gold);margin:6px 0 2px}
+  .setrow{font-size:12px;color:var(--mute);margin-left:6px}
+  .setrow.on{color:#7be0a4}
 </style>
 </head><body>
 <div id="who" class="hud"><b id="wn">...</b><span id="wm"></span><div class="bar hp"><i id="hpf"></i><em id="hpt"></em></div><div class="bar mp"><i id="mpf"></i><em id="mpt"></em></div></div>
@@ -105,13 +126,17 @@
 <div id="help" class="hud">WASD to move, Shift to run, drag to look, scroll to zoom, 1 and 2 for skills, I for inventory</div>
 <div id="joy" class="hud"><div id="stick"></div></div>
 <button id="runbtn" class="hud">Run</button>
-<div id="inv" class="hud"><h3>Attributes</h3><div class="tot" id="tot"></div><h3>Equipment</h3><div class="eq" id="eq"></div><h3>Bag</h3><div class="chips" id="chips"></div><div class="bag" id="bag"></div><div id="invmsg"></div></div>
+<div id="inv" class="hud"><div id="coresline"></div><h3>Attributes</h3><div class="tot" id="tot"></div><h3>Set bonuses</h3><div id="setinfo"></div><h3>Equipment</h3><div class="eq" id="eq"></div><h3>Bag</h3><div class="chips" id="chips"></div><div class="bag" id="bag"></div><div id="invmsg"></div></div>
 <div id="skills" class="hud"></div><div id="bars"></div><div id="pops"></div>
 <div id="boot"><div id="bootmsg">Loading world...</div></div>
 <div id="fade"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="js/hero.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="js/weapons3d.js"></script>
+<script src="js/char3d.js"></script>
+<script src="js/icons.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="js/config.js"></script>
 <script src="js/auth.js"></script>
@@ -258,9 +283,13 @@ function loop(now) {
     }
     player.position.y = groundY(player.position.x, player.position.z);
     player.rotation.y = heading;
-    if (speed > .3) animateMove(hero, speed, t, dt);
-    else { animateHero(hero, "idle", t, dt); hero.rotation.x += (0 - hero.rotation.x) * Math.min(1, dt * 8); }
-    if (casting) { const cp = (now - casting.t0) / casting.dur; if (cp >= 1) casting = null; else animateCast(hero, casting.kind, cp); }
+    if (casting && now - casting.t0 >= casting.dur) casting = null;
+    if (!casting) {                                              // walking, running or the ready stance (attacks play their own animation)
+      const want = speed > .3 ? (run ? "Jog_Fwd_Loop" : "Walk_Loop") : hero.idle;
+      if (hero.anim !== want) hero.play(want);
+      hero.setTimeScale(speed > .3 ? Math.max(.6, speed / (run ? 7 : 3.5)) : 1);
+    }
+    hero.update(dt);
     // camera
     const p = player.position, cp = Math.cos(pitch) * dist;
     cam.position.set(p.x + Math.sin(yaw) * cp, Math.max(p.y + Math.sin(pitch) * dist + 1.5, groundY(p.x + Math.sin(yaw) * cp, p.z + Math.cos(yaw) * cp) + .6), p.z + Math.cos(yaw) * cp);
@@ -280,56 +309,104 @@ let CH = null, inv = [], filter = "all";
 const invMsg = t => { $("invmsg").textContent = t || ""; };
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
 function dot(c) { const d = el("i", "dot"); d.style.background = c; return d; }
+const ATTACK_CLIP = { slash: "Sword_Attack", bash: "Punch_Cross", power: "Pistol_Shoot", multi: "Pistol_Shoot", fire: "Spell_Simple_Shoot", nova: "Spell_Simple_Shoot" };
+let cores = 0, coresOk = false, bonusRows = [], bonus = { crit: 0, attack: 0, hp: 0, regen: 0, amplify: 0 };
+const lvOf = r => r.upgrade_level || 0;
+const itemStat = (r, k) => Math.round((r.items[k] || 0) * (1 + .15 * lvOf(r)));      // every upgrade level adds 15% to the item's stats
 async function loadInv() {
-  const { data, error } = await db.from("character_items")
-    .select("id,item_id,slot,equipped,items(name,tier,color,class_req,vitality,might,agility,defense,luck)").eq("character_id", CH.id);
-  if (error) { inv = []; invMsg("Inventory not available: " + error.message); return; }
-  inv = data || [];
+  const cols = "id,item_id,slot,equipped,items(name,tier,color,class_req,vitality,might,agility,defense,luck)";
+  let r = await db.from("character_items").select("id,item_id,slot,equipped,upgrade_level,items(name,tier,color,class_req,vitality,might,agility,defense,luck)").eq("character_id", CH.id);
+  if (r.error) r = await db.from("character_items").select(cols).eq("character_id", CH.id);      // upgrade column not created yet
+  if (r.error) { inv = []; invMsg("Inventory not available: " + r.error.message); return; }
+  inv = r.data || [];
 }
-function rebuildHero() {
-  const old = hero;
-  hero = buildHero({ cls: CH.class, gender: CH.gender, hair: CH.hair_style, face: CH.face, skin: CH.skin_color, hcol: CH.hair_color, gear: gearFromRows(inv.filter(r => r.equipped)) });
-  hero.traverse(n => { if (n.isMesh) n.castShadow = true; });
-  player.add(hero);
-  if (old) { player.remove(old); disposeHero(old); }
+async function loadBonusRows() {
+  const b = await db.from("character_set_bonus").select("tier,pieces,option,value").eq("character_id", CH.id);
+  bonusRows = b.error ? [] : (b.data || []); calcBonus();
 }
-function bonusText(it) { return BON.filter(([k]) => it[k]).map(([k, l]) => "+" + it[k] + " " + l.slice(0, 3)).join("  ") || "No bonus"; }
+async function loadExtras() {
+  const r = await db.from("character_cores").select("cores").eq("character_id", CH.id).maybeSingle();
+  coresOk = !r.error && !!r.data; cores = coresOk ? r.data.cores : 0;
+  await loadBonusRows();
+}
+function calcBonus() {            // a set bonus is active while enough pieces of that set are worn
+  bonus = { crit: 0, attack: 0, hp: 0, regen: 0, amplify: 0 };
+  const n = { 1: 0, 2: 0, 3: 0 }; inv.filter(r => r.equipped && r.slot !== "weapon").forEach(r => { n[r.items.tier]++; });
+  bonusRows.forEach(b => { if (n[b.tier] >= b.pieces) bonus[b.option] += Number(b.value); });
+}
+function shadowize() { hero.root.traverse(n => { if (n.isMesh) n.castShadow = true; }); }
+async function applyLook() {
+  const L = Char3D.fromRows(inv);
+  await hero.setGear(L.gear); hero.setWeapon(L.weapon); hero.setUpgrades(L.upgrades); shadowize();
+}
+const OPT_TEXT = {
+  crit: v => "+" + v + "% critical rate", attack: v => "+" + v + "% attack power", hp: v => "+" + v + "% max HP", regen: v => "+" + v + "% HP and MP regen per second",
+  amplify: v => "+" + v + "% " + ({ warrior: "sword", archer: "arrow", mage: "magic" })[CH.class] + " skill damage"
+};
+function renderSets() {
+  const box = $("setinfo"); box.innerHTML = "";
+  const n = { 1: 0, 2: 0, 3: 0 }; inv.filter(r => r.equipped && r.slot !== "weapon").forEach(r => { n[r.items.tier]++; });
+  [1, 2, 3].forEach(t => {
+    if (!n[t] && !bonusRows.some(b => b.tier === t)) return;
+    box.appendChild(el("div", "setname", Icons.TIER_NAMES[t] + " set (" + n[t] + "/5)"));
+    [2, 5].forEach(p => {
+      const row = bonusRows.find(b => b.tier === t && b.pieces === p), on = n[t] >= p;
+      const txt = row ? OPT_TEXT[row.option](Number(row.value)) : (on ? "Not available yet" : "Locked");
+      box.appendChild(el("div", "setrow" + (on && row ? " on" : ""), (p === 5 ? "Full set: " : "2 pieces: ") + txt));
+    });
+  });
+  if (!box.children.length) box.appendChild(el("span", "", "Wear 2 pieces of the same set to unlock a random bonus."));
+}
+function statLine(r) { return BON.filter(([k]) => r.items[k]).map(([k, l]) => "+" + itemStat(r, k) + " " + l.slice(0, 3)).join("  ") || "No bonus"; }
+function card(r, equipped) {
+  const lv = lvOf(r), c = el("div", "card" + (lv >= 7 ? " max" : lv >= 5 ? " hot" : "")), ic = el("div", "ico2");
+  ic.innerHTML = Icons.forItem(r); if (lv) ic.appendChild(el("b", "lvl", "+" + lv));
+  const info = el("div", "info"); info.append(el("b", "", r.items.name), el("span", "", SLOT_NAME[r.slot] + ": " + statLine(r)));
+  const acts = el("div", "acts"), b1 = el("button", "", equipped ? "Remove" : "Equip"); b1.onclick = () => (equipped ? unequip(r) : equip(r)); acts.appendChild(b1);
+  if (coresOk) { const cost = lv + 1, b2 = el("button", "up", lv >= 7 ? "MAX" : "Upgrade " + cost); b2.disabled = lv >= 7 || cores < cost; b2.onclick = () => upgrade(r); acts.appendChild(b2); }
+  c.append(ic, info, acts); return c;
+}
 function renderInv() {
+  const cl = $("coresline"); cl.innerHTML = "";
+  if (coresOk) { const w = el("div", "corebox"), i = el("span", "coreico"); i.innerHTML = Icons.draw("core", 1); w.append(i, el("b", "", "Cores: " + cores), el("small", "", "Upgrade items to +7")); cl.appendChild(w); }
   const eqRows = inv.filter(r => r.equipped), tot = $("tot"); tot.innerHTML = "";
   BON.forEach(([k, l]) => {
-    const b = eqRows.reduce((s, r) => s + (r.items[k] || 0), 0), v = el("span", "", String(CH[k] + b));
+    const b = eqRows.reduce((s, r) => s + itemStat(r, k), 0), v = el("span", "", String(CH[k] + b));
     if (b) v.appendChild(el("em", "", " (+" + b + ")"));
     tot.append(el("span", "", l), v);
   });
+  renderSets();
   const eq = $("eq"); eq.innerHTML = "";
   SLOTS.forEach(s => {
-    const r = eqRows.find(x => x.slot === s), b = el("button", "eqs"), w = el("div");
-    if (r) { b.append(dot(r.items.color)); w.append(r.items.name, el("small", "", "Tap to remove")); b.onclick = () => unequip(r); }
-    else { b.append(dot("transparent")); w.append(SLOT_NAME[s], el("small", "", "Empty")); b.disabled = true; }
-    b.append(w); eq.appendChild(b);
+    const r = eqRows.find(x => x.slot === s);
+    if (r) { eq.appendChild(card(r, true)); return; }
+    const d = el("div", "card empty"), ic = el("div", "ico2"), inf = el("div", "info"); ic.innerHTML = Icons.empty(s); inf.append(el("b", "", SLOT_NAME[s]), el("span", "", "Empty")); d.append(ic, inf); eq.appendChild(d);
   });
   const chips = $("chips"); chips.innerHTML = "";
   ["all", ...SLOTS].forEach(f => { const b = el("button", f === filter ? "on" : "", f === "all" ? "All" : SLOT_NAME[f]); b.onclick = () => { filter = f; renderInv(); }; chips.appendChild(b); });
   const bag = $("bag"); bag.innerHTML = "";
   inv.filter(r => !r.equipped && (filter === "all" || r.slot === filter))
     .sort((a, b) => SLOTS.indexOf(a.slot) - SLOTS.indexOf(b.slot) || a.items.tier - b.items.tier)
-    .forEach(r => {
-      const b = el("button", "it"), h = el("b");
-      h.append(dot(r.items.color), r.items.name);
-      b.append(h, el("span", "", SLOT_NAME[r.slot] + ": " + bonusText(r.items)));
-      b.onclick = () => equip(r); bag.appendChild(b);
-    });
+    .forEach(r => bag.appendChild(card(r, false)));
   if (!bag.children.length) bag.appendChild(el("span", "", inv.length ? "Nothing here." : "Bag is empty."));
 }
 async function equip(r) {
   invMsg(""); const { error } = await db.rpc("equip_item", { p_ci: r.id });
   if (error) return invMsg(error.message);
-  inv.forEach(x => { if (x.slot === r.slot) x.equipped = false; }); r.equipped = true; rebuildHero(); recalcVitals(); renderInv();
+  inv.forEach(x => { if (x.slot === r.slot) x.equipped = false; }); r.equipped = true;
+  await loadBonusRows(); recalcVitals(); renderInv(); applyLook();
 }
 async function unequip(r) {
   invMsg(""); const { error } = await db.rpc("unequip_item", { p_ci: r.id });
   if (error) return invMsg(error.message);
-  r.equipped = false; rebuildHero(); recalcVitals(); renderInv();
+  r.equipped = false; calcBonus(); recalcVitals(); renderInv(); applyLook();
+}
+async function upgrade(r) {
+  invMsg(""); const cost = lvOf(r) + 1, { error } = await db.rpc("upgrade_item", { p_ci: r.id });
+  if (error) return invMsg(error.message);
+  cores -= cost; r.upgrade_level = lvOf(r) + 1;
+  if (r.equipped) { hero.setUpgrades(Char3D.fromRows(inv).upgrades); recalcVitals(); }
+  renderInv(); notice(r.items.name + " is now +" + r.upgrade_level);
 }
 function toggleInv() { $("inv").classList.toggle("open"); renderInv(); }
 $("invbtn").onclick = toggleInv;
@@ -355,7 +432,7 @@ const SKILLS = {
 let casting = null, cdEnd = [0, 0], cdTotal = [1, 1];
 const pending = [], fxs = [], projs = [], dummies = [];
 const later = (ms, fn) => pending.push({ at: performance.now() + ms, fn });
-const stat = k => CH[k] + inv.filter(r => r.equipped).reduce((s, r) => s + (r.items[k] || 0), 0);
+const stat = k => CH[k] + inv.filter(r => r.equipped).reduce((s, r) => s + itemStat(r, k), 0);
 
 /* training dummies in front of the spawn point */
 (function () {
@@ -384,8 +461,8 @@ function aimDir() {
   return best || { x: fx, z: fz };
 }
 function rollDamage(mult) {
-  const base = (25 + stat("might") * .15) * mult * (.9 + Math.random() * .2);
-  const crit = Math.random() < Math.min(.5, .05 + stat("luck") / 2000 * .45);
+  const base = (25 + stat("might") * .15) * mult * (.9 + Math.random() * .2) * (1 + (bonus.attack + bonus.amplify) / 100);
+  const crit = Math.random() < Math.min(.75, .05 + stat("luck") / 2000 * .45 + bonus.crit / 100);
   return { dmg: Math.round(crit ? base * 1.5 : base), crit };
 }
 function popNumber(d, r) {
@@ -471,6 +548,7 @@ function useSkill(i) {
   cdEnd[i] = now + cdTotal[i];
   const dir = aimDir(); heading = Math.atan2(dir.x, dir.z);
   casting = { kind: sk.anim, t0: now, dur: sk.dur };
+  const clip = ATTACK_CLIP[sk.id]; hero.play(clip, Math.max(.6, Math.min(2.5, hero.clips[clip].duration / (sk.dur / 1000))));
   later(sk.hit, () => SK[sk.id](dir));
 }
 function buildSkillBar() {
@@ -539,13 +617,13 @@ function applyOpts() {
 }
 function recalcVitals() {          // Max health from Vitality, max mana from class + Might (gear included)
   const rh = maxHp ? hp / maxHp : 1, rm = maxMp ? mp / maxMp : 1;
-  maxHp = Math.round(200 + stat("vitality") * 1.5);
+  maxHp = Math.round((200 + stat("vitality") * 1.5) * (1 + bonus.hp / 100));
   maxMp = Math.round(MANA_BASE[CH.class] + stat("might") * .1);
   hp = maxHp * rh; mp = maxMp * rm;
 }
 function updateVitals(dt) {
   if (!CH || !maxHp) return;
-  if (!dead) { hp = Math.min(maxHp, hp + maxHp * .01 * dt); mp = Math.min(maxMp, mp + (3 + maxMp * .02) * dt); }
+  if (!dead) { const rg = bonus.regen / 100; hp = Math.min(maxHp, hp + maxHp * (.01 + rg) * dt); mp = Math.min(maxMp, mp + (3 + maxMp * (.02 + rg)) * dt); }
   $("hpf").style.width = (hp / maxHp * 100) + "%"; $("mpf").style.width = (mp / maxMp * 100) + "%";
   $("hpt").textContent = Math.round(hp) + " / " + maxHp; $("mpt").textContent = Math.round(mp) + " / " + maxMp;
 }
@@ -584,7 +662,14 @@ applyOpts();
   if (!id) return fail("No character selected.");
   const { data: c, error } = await db.from("characters").select("*").eq("id", id).single();
   if (error || !c) return fail("Could not load that character.");
-  CH = c; await loadInv(); rebuildHero(); recalcVitals(); buildSkillBar(); player.position.set(0, groundY(0, 3), 3);
+  CH = c; await loadInv(); await loadExtras(); Char3D.linear = true;
+  try {
+    const L = Char3D.fromRows(inv);
+    hero = await Char3D.create({ gender: c.gender, hair: c.hair_style, skin: c.skin_color, hcol: c.hair_color, gear: L.gear, weapon: L.weapon, upgrades: L.upgrades });
+  } catch (e) { return fail("Could not load the 3D character: " + e.message); }
+  player.add(hero.root); shadowize();
+  if (!hero.partsOk) notice("Old character file on the server: upload the newest male.glb and female.glb");
+  recalcVitals(); buildSkillBar(); player.position.set(0, groundY(0, 3), 3);
   speedMult = 1 + c.agility / 4000;               // Agility makes you a bit faster (up to +50%)
   $("wn").textContent = c.name;
   $("wm").textContent = "Lv " + c.level + " " + LABEL[c.class];
