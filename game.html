@@ -211,12 +211,12 @@ scene.add(sun, sun.target);
   const r = rng(21), d = new THREE.Object3D(), trees = [], rocks = [];
   while (trees.length < 140) {
     const x = (r() - .5) * 170, z = (r() - .5) * 170, y = groundY(x, z);
-    if (Math.hypot(x, z) < 9 || Math.hypot(x + 28, z - 28) < 22 || y < WATER_Y + .4) continue;
+    if (Math.hypot(x, z) < 9 || Math.hypot(x + 20, z - 20) < 22 || y < WATER_Y + .4) continue;
     trees.push({ x, z, y, s: .8 + r() * .9 });
   }
   while (rocks.length < 35) {
     const x = (r() - .5) * 170, z = (r() - .5) * 170, y = groundY(x, z);
-    if (Math.hypot(x, z) < 7 || Math.hypot(x + 28, z - 28) < 20 || y < WATER_Y + .2) continue;
+    if (Math.hypot(x, z) < 7 || Math.hypot(x + 20, z - 20) < 20 || y < WATER_Y + .2) continue;
     rocks.push({ x, z, y, s: .5 + r() * 1.1 });
   }
   const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(.22, .32, 1.6, 7), new THREE.MeshStandardMaterial({ color: 0x6a4a2a }), trees.length);
@@ -234,12 +234,12 @@ scene.add(sun, sun.target);
 
 
 /* ---------- Haven village: safe respawn area and landmarks ---------- */
-const SAFE_SPAWN = { x: -28, z: 28 };
+const SAFE_SPAWN = { x: -20, z: 20 };
 const landmarkPoints = [
-  { name:"House", x:-36, z:25, color:"#d8a45d" },
-  { name:"Church", x:-27, z:15, color:"#e7e0c9" },
-  { name:"Store", x:-18, z:27, color:"#d9a45b" },
-  { name:"Fountain", x:-29, z:35, color:"#78c9e8" }
+  { name:"House", x:-26, z:15, color:"#d8a45d" },
+  { name:"Church", x:-20, z:8, color:"#e7e0c9" },
+  { name:"Store", x:-12, z:18, color:"#d9a45b" },
+  { name:"Fountain", x:-20, z:26, color:"#78c9e8" }
 ];
 function stdMat(color, roughness=0.88) { return new THREE.MeshStandardMaterial({ color, roughness }); }
 function villageMesh(geo, mat, group, x,y,z, cast=true) {
@@ -274,7 +274,7 @@ function makeHouse(x,z,w,d,wallColor,roofColor,label,kind) {
   const ctx=c.getContext("2d");ctx.fillStyle="rgba(15,18,22,.78)";ctx.fillRect(0,0,256,64);
   ctx.strokeStyle="#d8b45a";ctx.lineWidth=3;ctx.strokeRect(2,2,252,60);
   ctx.font="bold 27px Georgia";ctx.textAlign="center";ctx.fillStyle="#f6e8c6";ctx.fillText(label,128,42);
-  const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
+  const tex=new THREE.CanvasTexture(c);tex.encoding=THREE.sRGBEncoding;
   const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));
   sprite.position.set(x,gy+8,z);sprite.scale.set(5.5,1.4,1);scene.add(sprite);
   return g;
@@ -290,10 +290,10 @@ function makeFountain(x,z) {
   colliders.push({x,z,r:3.2});
   return g;
 }
-makeHouse(-36,25,7,6,0xc8a77e,0x874b36,"HOMESTEAD","house");
-makeHouse(-27,15,9,11,0xd9d1bd,0x6b4c43,"CHAPEL","church");
-makeHouse(-18,27,7,6,0xb98c59,0x3f6650,"GENERAL STORE","store");
-makeFountain(-29,35);
+makeHouse(-26,15,7,6,0xc8a77e,0x874b36,"HOMESTEAD","house");
+makeHouse(-20,8,9,11,0xd9d1bd,0x6b4c43,"CHAPEL","church");
+makeHouse(-12,18,7,6,0xb98c59,0x3f6650,"GENERAL STORE","store");
+makeFountain(-20,26);
 // A luminous circular arrival pad marks the exact respawn point.
 const safePad=new THREE.Mesh(new THREE.CircleGeometry(4.4,48),new THREE.MeshStandardMaterial({color:0x4bbf9a,emissive:0x146b50,emissiveIntensity:.45,transparent:true,opacity:.36,side:THREE.DoubleSide}));
 safePad.rotation.x=-Math.PI/2;safePad.position.set(SAFE_SPAWN.x,groundY(SAFE_SPAWN.x,SAFE_SPAWN.z)+.045,SAFE_SPAWN.z);scene.add(safePad);
