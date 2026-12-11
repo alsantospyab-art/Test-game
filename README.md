@@ -4,7 +4,7 @@ A free, browser-based 3D RPG. Players register an account, create up to 3 charac
 
 There is nothing to download and no server to manage. The game runs in the browser, is hosted on **GitHub Pages**, and saves everything to a **Supabase** database.
 
-**Play it:** https://alsantospyab-art.github.io/my-rpg-game/
+**Play it:** https://alsantospyab-art.github.io/Test-game/
 
 ---
 
@@ -330,7 +330,7 @@ erDiagram
 ## 7. Project files
 
 ```
-my-rpg-game/
+Test-game/
 ├── index.html        Login (username or email) and session redirect
 ├── register.html     Registration form with Terms checkbox
 ├── landing.html      3 character slots, delete, select stage with zoom and Start
@@ -399,7 +399,7 @@ Floating damage numbers (gold with "!" for crits), health bars above damaged dum
 You need free accounts on **GitHub**, **Supabase** and **Brevo**.
 
 ### Step 1: GitHub
-1. Create a **public** repository (for example `my-rpg-game`).
+1. Create a **public** repository (for example `Test-game`).
 2. Upload the files from section 7, keeping the `css/` and `js/` folders.
 3. Go to **Settings, Pages**, choose **Deploy from a branch**, select `main` and `/ (root)`, and save. Your game is live at `https://<your-username>.github.io/<repo-name>/` after about a minute.
 
