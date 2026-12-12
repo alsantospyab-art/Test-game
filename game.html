@@ -141,9 +141,16 @@
   .shopcell{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:#ffd860}
   .shopcell.owned{opacity:.55;color:var(--mute)}
   #shopmsg{color:#ff7a7a;font-size:12px;min-height:16px;margin-top:6px}
+  #minimap{top:68px;right:14px;width:150px;text-align:center}
+  #mini{display:block;width:150px;height:150px;border-radius:50%;border:2px solid var(--gold);background:#000;box-shadow:0 0 12px #000a}
+  #mininame{margin-top:3px;font:700 12px "Cinzel",serif;color:var(--gold);text-shadow:0 1px 3px #000}
+  #gatetag{position:fixed;z-index:6;transform:translate(-50%,-100%);font:700 13px "Cinzel",serif;color:#b9a0ff;text-shadow:0 1px 3px #000;pointer-events:none;text-align:center;display:none}
+  #gatetag small{font:500 11px "Inter",sans-serif;color:#fff}
+  @media(pointer:coarse){#minimap,#mini{width:110px}#mini{height:110px}}
 </style>
 </head><body>
 <div id="who" class="hud"><b id="wn">...</b><span id="wm"></span><div class="bar hp"><i id="hpf"></i><em id="hpt"></em></div><div class="bar mp"><i id="mpf"></i><em id="mpt"></em></div><div class="coinrow" id="coinrow"><span class="coinico" id="coinicon"></span><b id="coinn">0</b></div></div>
+<div id="minimap" class="hud"><canvas id="mini" width="150" height="150"></canvas><div id="mininame"></div></div>
 <div id="icons" class="hud">
   <button id="invbtn" class="ico" title="Inventory (I)" aria-label="Inventory"><svg viewBox="0 0 24 24"><path d="M6 8h12l1 12H5z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/><path d="M9 13h6"/></svg></button>
   <button id="setbtn" class="ico" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
@@ -165,7 +172,7 @@
 <div id="inv" class="hud"><div id="coresline"></div><h3>Attributes</h3><div class="tot" id="tot"></div><h3>Set bonuses</h3><div id="setinfo"></div><h3>Equipment</h3><div class="eq" id="eq"></div><h3>Bag</h3><div class="chips" id="chips"></div><div class="bag" id="bag"></div><div class="invhelp">Hover an item for details. Right-click it to equip, remove or upgrade (or double-click to equip and remove).</div><div id="invmsg"></div></div>
 <div id="skills" class="hud"></div><div id="bars"></div><div id="pops"></div>
 <div id="shop" class="hud"><div class="box"><div class="shophead"><h3>Merchant</h3><div class="shopcoin"><span id="shopcoinico" class="coinico"></span><b id="shopcoins">0</b></div><button id="shopx">Close</button></div><div class="chips" id="shoptabs"></div><div id="shopbody"></div><div id="shopmsg"></div></div></div>
-<div id="npctag"></div>
+<div id="npctag"></div><div id="gatetag"></div>
 <div id="boot"><div id="bootmsg">Loading world...</div></div>
 <div id="fade"></div>
 
@@ -183,16 +190,47 @@ const $ = id => document.getElementById(id);
 const LABEL = { warrior:"Warrior", archer:"Archer", mage:"Mage" };
 
 /* ---------- World data ---------- */
-const BOUND = 85, WATER_Y = -1.4;
 function smooth(a, b, x) { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
-function groundY(x, z) {
-  const h = Math.sin(x * .05) * 1.6 + Math.cos(z * .06) * 1.6 + Math.sin((x + z) * .11) * .6 + Math.sin(x * .13) * Math.cos(z * .11) * .5;
-  return h * smooth(8, 26, Math.hypot(x, z));          // flat meadow around the spawn point
-}
 function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const colliders = [];
+/* Every map is described by one object: terrain shape, colors, weather, trees, rocks, spawn, merchant and training dummies. */
+const MAPS = {
+  meadow: {
+    id: "meadow", name: "Sunny Meadow", bound: 85, sky: 0x8fb8e8, fog: [45, 150], hemi: [0xdfeaff, 0x4a5a3a, .75], sun: [0xfff2d6, 1], gate: 0x9a7bff,
+    height: (x, z) => {
+      const h = Math.sin(x * .05) * 1.6 + Math.cos(z * .06) * 1.6 + Math.sin((x + z) * .11) * .6 + Math.sin(x * .13) * Math.cos(z * .11) * .5;
+      return h * smooth(8, 26, Math.hypot(x, z));          // flat meadow around the spawn point
+    },
+    solid: (x, z, y) => y < -1.25,                          // deep water
+    color: y => new THREE.Color(y < -1.0 ? 0xd8c690 : y < .9 ? 0x5f9e4f : y < 2.2 ? 0x7ab35e : 0x8d8a80),
+    water: { y: -1.4, color: 0x3a7fc2, opacity: .75 },
+    trees: { kind: "round", count: 140, seed: 21, skip: (x, z, y) => Math.hypot(x, z) < 9 || y < -1.0 },
+    rocks: { count: 35, seed: 22, color: 0x8d8a80, skip: (x, z, y) => Math.hypot(x, z) < 7 || y < -1.2 },
+    spawn: { x: 0, z: 3 }, npc: { x: 5, z: 2 }, dummyHp: 600, snow: false,
+    dummies: [[-6, -6], [-3, -8], [0, -9], [3, -8], [6, -6]]
+  },
+  snow: {
+    id: "snow", name: "Frostpeak Valley", bound: 85, sky: 0xc9dcec, fog: [22, 105], hemi: [0xe3efff, 0x9fb6cc, 1.0], sun: [0xe8f0ff, .95], gate: 0x66ddff,
+    height: (x, z) => {
+      const r = Math.hypot(x, z);
+      let h = (Math.sin(x * .07) * 1.3 + Math.cos(z * .08) * 1.3 + Math.sin((x + z) * .13) * .5 + Math.sin(x * .19) * Math.cos(z * .17) * .4) * smooth(10, 28, r);
+      h += smooth(46, 82, r) * (9 + 4 * Math.sin(x * .09 + 1) * Math.cos(z * .07));   // mountains all around the valley
+      const k = smooth(10, 15, Math.hypot(x + 28, z + 22));                              // frozen lake
+      return h * k - .35 * (1 - k);
+    },
+    solid: (x, z, y) => y > 7.5,                            // steep mountain sides
+    color: (y, x, z) => new THREE.Color(y < -.2 && Math.hypot(x + 28, z + 22) < 15 ? 0xa9d6f0 : y < 4.5 ? 0xeef4fa : y < 8.5 ? 0x7f8d9c : 0xffffff),   // blue ice only on the lake
+    ice: { x: -28, z: -22, r: 14, y: -.3 },
+    trees: { kind: "pine", count: 210, seed: 33, skip: (x, z, y) => Math.hypot(x, z) < 12 || Math.hypot(x + 28, z + 22) < 16 || y > 6.5 || Math.hypot(x, z) > 78 },
+    rocks: { count: 45, seed: 5, color: 0x9aa8b5, skip: (x, z, y) => Math.hypot(x, z) < 8 || Math.hypot(x + 28, z + 22) < 15 || y > 7 },
+    spawn: { x: 0, z: 3 }, npc: { x: 6, z: 3 }, dummyHp: 1000, snow: true,
+    dummies: [[-10, -10], [-4, -14], [4, -14], [10, -10], [-14, -3], [14, -3], [-10, 9], [10, 9]]
+  }
+};
+let MAP = MAPS.meadow;
+function groundY(x, z) { return MAP.height(x, z); }
 function blocked(x, z) {
-  if (Math.hypot(x, z) > BOUND || groundY(x, z) < WATER_Y + 0.15) return true;
+  if (Math.hypot(x, z) > MAP.bound || MAP.solid(x, z, groundY(x, z))) return true;
   for (const c of colliders) { const dx = x - c.x, dz = z - c.z; if (dx * dx + dz * dz < (c.r + .35) * (c.r + .35)) return true; }
   return false;
 }
@@ -206,53 +244,75 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x8fb8e8);
 scene.fog = new THREE.Fog(0x8fb8e8, 45, 150);
 const cam = new THREE.PerspectiveCamera(55, 1, .1, 300);
-scene.add(new THREE.HemisphereLight(0xdfeaff, 0x4a5a3a, .75));
+const hemi = new THREE.HemisphereLight(0xdfeaff, 0x4a5a3a, .75); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff2d6, 1);
 sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
 Object.assign(sun.shadow.camera, { left: -28, right: 28, top: 28, bottom: -28, near: 1, far: 90 });
 scene.add(sun, sun.target);
 
-// terrain
-(function () {
+let mapGroup = null, snowPts = null, switching = false;
+function buildMap(def) {
+  if (mapGroup) { scene.remove(mapGroup); mapGroup.traverse(n => { if (n.geometry) n.geometry.dispose(); if (n.material) [].concat(n.material).forEach(m => m.dispose()); }); }
+  mapGroup = new THREE.Group(); scene.add(mapGroup); MAP = def; colliders.length = 0;
+  scene.background.setHex(def.sky); scene.fog.color.setHex(def.sky); scene.fog.near = def.fog[0]; scene.fog.far = def.fog[1];
+  hemi.color.setHex(def.hemi[0]); hemi.groundColor.setHex(def.hemi[1]); hemi.intensity = def.hemi[2]; sun.color.setHex(def.sun[0]); sun.intensity = def.sun[1];
+  gate.material.color.setHex(def.gate); gate.material.emissive.setHex(def.gate);
+
+  // terrain
   const geo = new THREE.PlaneGeometry(200, 200, 110, 110); geo.rotateX(-Math.PI / 2);
-  const p = geo.attributes.position, col = [], r = rng(7);
+  const p = geo.attributes.position, col = [], r7 = rng(7);
   for (let i = 0; i < p.count; i++) {
-    const y = groundY(p.getX(i), p.getZ(i)); p.setY(i, y);
-    const c = new THREE.Color(y < -1.0 ? 0xd8c690 : y < .9 ? 0x5f9e4f : y < 2.2 ? 0x7ab35e : 0x8d8a80);
-    c.offsetHSL(0, 0, (r() - .5) * .05); col.push(c.r, c.g, c.b);
+    const x = p.getX(i), z = p.getZ(i), y = def.height(x, z); p.setY(i, y);
+    const c = def.color(y, x, z); c.offsetHSL(0, 0, (r7() - .5) * .05); col.push(c.r, c.g, c.b);
   }
   geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); geo.computeVertexNormals();
-  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1 }));
-  m.receiveShadow = true; scene.add(m);
-  const w = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardMaterial({ color: 0x3a7fc2, transparent: true, opacity: .75, roughness: .2 }));
-  w.rotation.x = -Math.PI / 2; w.position.y = WATER_Y; scene.add(w);
-})();
+  const ground = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1 }));
+  ground.receiveShadow = true; mapGroup.add(ground);
+  if (def.water) { const w = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardMaterial({ color: def.water.color, transparent: true, opacity: def.water.opacity, roughness: .2 })); w.rotation.x = -Math.PI / 2; w.position.y = def.water.y; mapGroup.add(w); }
+  if (def.ice) { const ice = new THREE.Mesh(new THREE.CircleGeometry(def.ice.r, 40), new THREE.MeshStandardMaterial({ color: 0xcfeeff, transparent: true, opacity: .5, roughness: .1, metalness: .2 })); ice.rotation.x = -Math.PI / 2; ice.position.set(def.ice.x, def.ice.y, def.ice.z); mapGroup.add(ice); }
 
-// trees and rocks (instanced = fast)
-(function () {
-  const r = rng(21), d = new THREE.Object3D(), trees = [], rocks = [];
-  while (trees.length < 140) {
-    const x = (r() - .5) * 170, z = (r() - .5) * 170, y = groundY(x, z);
-    if (Math.hypot(x, z) < 9 || y < WATER_Y + .4) continue;
-    trees.push({ x, z, y, s: .8 + r() * .9 });
-  }
-  while (rocks.length < 35) {
-    const x = (r() - .5) * 170, z = (r() - .5) * 170, y = groundY(x, z);
-    if (Math.hypot(x, z) < 7 || y < WATER_Y + .2) continue;
-    rocks.push({ x, z, y, s: .5 + r() * 1.1 });
-  }
-  const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(.22, .32, 1.6, 7), new THREE.MeshStandardMaterial({ color: 0x6a4a2a }), trees.length);
-  const leaf1 = new THREE.InstancedMesh(new THREE.ConeGeometry(1.5, 2.6, 8), new THREE.MeshStandardMaterial({ color: 0x2f7a3f, flatShading: true }), trees.length);
-  const leaf2 = new THREE.InstancedMesh(new THREE.ConeGeometry(1.1, 2.2, 8), new THREE.MeshStandardMaterial({ color: 0x3a8f4a, flatShading: true }), trees.length);
+  // trees and rocks (instanced = fast)
+  const d = new THREE.Object3D(), trees = [], rocks = [], T = def.trees, K = def.rocks, rt = rng(T.seed), rk = rng(K.seed);
+  while (trees.length < T.count) { const x = (rt() - .5) * 170, z = (rt() - .5) * 170, y = def.height(x, z); if (T.skip(x, z, y)) continue; trees.push({ x, z, y, s: .8 + rt() * .9 }); }
+  while (rocks.length < K.count) { const x = (rk() - .5) * 170, z = (rk() - .5) * 170, y = def.height(x, z); if (K.skip(x, z, y)) continue; rocks.push({ x, z, y, s: .5 + rk() * 1.1 }); }
+  const layers = T.kind === "pine"
+    ? [[.2, .3, 1.4, 0x5a3f28, .7, 0], [1.7, 0, 2.3, 0x1f4a3a, 1.9, 1], [1.35, 0, 2.0, 0x245a44, 3.1, 1], [.95, 0, 1.7, 0x2a6a4e, 4.2, 1]]
+    : [[.22, .32, 1.6, 0x6a4a2a, .8, 0], [1.5, 0, 2.6, 0x2f7a3f, 2.5, 1], [1.1, 0, 2.2, 0x3a8f4a, 3.8, 1]];
+  const parts = [];
+  layers.forEach(([r1, r2, h, color, dy, cone]) => {
+    const g = cone ? new THREE.ConeGeometry(r1, h, 8) : new THREE.CylinderGeometry(r1, r2, h, 7);
+    parts.push({ mesh: new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color, flatShading: true }), trees.length), dy });
+    if (cone && T.kind === "pine") parts.push({ mesh: new THREE.InstancedMesh(new THREE.ConeGeometry(r1 * .82, h * .72, 8), new THREE.MeshStandardMaterial({ color: 0xf2f7fb, flatShading: true }), trees.length), dy: dy + h * .14 + .02 });   // snow on the branches
+  });
   trees.forEach((t, i) => {
-    const set = (mesh, dy) => { d.position.set(t.x, t.y + dy * t.s, t.z); d.scale.setScalar(t.s); d.rotation.y = i; d.updateMatrix(); mesh.setMatrixAt(i, d.matrix); };
-    set(trunk, .8); set(leaf1, 2.5); set(leaf2, 3.8);
+    parts.forEach(({ mesh, dy }) => { d.position.set(t.x, t.y + dy * t.s, t.z); d.scale.setScalar(t.s); d.rotation.y = i; d.updateMatrix(); mesh.setMatrixAt(i, d.matrix); });
     colliders.push({ x: t.x, z: t.z, r: .45 * t.s });
   });
-  const rock = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: 0x8d8a80, flatShading: true }), rocks.length);
+  const rock = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: K.color, flatShading: true }), rocks.length);
   rocks.forEach((k, i) => { d.position.set(k.x, k.y + k.s * .4, k.z); d.scale.set(k.s, k.s * .7, k.s); d.rotation.y = i * 1.7; d.updateMatrix(); rock.setMatrixAt(i, d.matrix); colliders.push({ x: k.x, z: k.z, r: k.s * .9 }); });
-  [trunk, leaf1, leaf2, rock].forEach(m => { m.castShadow = true; m.receiveShadow = true; scene.add(m); });
-})();
+  parts.map(q => q.mesh).concat(rock).forEach(m => { m.castShadow = true; m.receiveShadow = true; mapGroup.add(m); });
+
+  ensureSnow(); spawnDummies(def.dummies, def.dummyHp); placeNpc(); drawMiniStatic();
+  $("mininame").textContent = def.name;
+}
+function ensureSnow() {
+  if (snowPts) return;
+  const N = 900, pos = new Float32Array(N * 3), cv = document.createElement("canvas"); cv.width = cv.height = 32;
+  const g = cv.getContext("2d"), gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.fillRect(0, 0, 32, 32);
+  for (let i = 0; i < N; i++) { pos[i * 3] = (Math.random() - .5) * 48; pos[i * 3 + 1] = Math.random() * 22; pos[i * 3 + 2] = (Math.random() - .5) * 48; }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  snowPts = new THREE.Points(geo, new THREE.PointsMaterial({ map: new THREE.CanvasTexture(cv), size: .17, transparent: true, opacity: .95, depthWrite: false })); snowPts.frustumCulled = false; scene.add(snowPts);
+}
+function updateSnow(dt) {
+  if (!snowPts) return; snowPts.visible = !!MAP.snow; if (!MAP.snow) return;
+  const a = snowPts.geometry.attributes.position.array, p = player.position, t = performance.now() / 1000;
+  for (let i = 0; i < a.length; i += 3) {
+    a[i + 1] -= (1.6 + (i % 7) * .12) * dt; a[i] += Math.sin(t + i) * .25 * dt;
+    a[i] = p.x + (((a[i] - p.x + 24) % 48) + 48) % 48 - 24; a[i + 2] = p.z + (((a[i + 2] - p.z + 24) % 48) + 48) % 48 - 24;
+    if (a[i + 1] < p.y - 2) a[i + 1] = p.y + 22 - Math.random() * 3; else if (a[i + 1] > p.y + 22) a[i + 1] = p.y - 2;
+  }
+  snowPts.geometry.attributes.position.needsUpdate = true;
+}
 
 // warp gate at the spawn point
 const gate = new THREE.Mesh(new THREE.TorusGeometry(1.6, .08, 10, 48), new THREE.MeshStandardMaterial({ color: 0x9a7bff, emissive: 0x7a5bff, emissiveIntensity: 1 }));
@@ -317,7 +377,7 @@ function loop(now) {
     if (mag > .05 || dead) moveTarget = null;                       // keys or the joystick cancel a mouse destination
     else if (moveTarget) {
       const tx = moveTarget.x - player.position.x, tz = moveTarget.z - player.position.z;
-      if (Math.hypot(tx, tz) < .35) { const open = moveTarget.shop; moveTarget = null; if (open) openShop(); }
+      if (Math.hypot(tx, tz) < .35) { const act = moveTarget.act; moveTarget = null; if (act === "shop") openShop(); else if (act === "travel") openTravel(); }
       else { ddx = tx; ddz = tz; mag = 1; run = moveTarget.run; }     // click = walk, double click = run
     }
     let speed = 0;
@@ -520,10 +580,13 @@ async function rewardKill(d) {          // +10 coins for every training dummy yo
   if (error || data == null) return;
   const gain = Number(data) - coins; coins = Number(data); updateCoins(); if (gain > 0) popLabel(d, "+" + gain + " coins", "coin");
 }
+function placeNpc() {
+  if (!npc) return; npc.x = MAP.npc.x; npc.z = MAP.npc.z; npc.root.position.set(npc.x, groundY(npc.x, npc.z), npc.z); colliders.push({ x: npc.x, z: npc.z, r: .55 });
+}
 async function spawnNpc() {
   try {
     const c = await Char3D.create({ gender: "female", hair: 1, skin: "#f1c27d", hcol: "#7a4a21", gear: { helmet: 0, armor: 1, gloves: 0, pants: 1, boots: 1 } });
-    c.x = NPC_POS.x; c.z = NPC_POS.z; c.root.position.set(c.x, groundY(c.x, c.z), c.z); c.root.rotation.y = Math.atan2(-c.x, 3 - c.z);
+    c.x = MAP.npc.x; c.z = MAP.npc.z; c.root.position.set(c.x, groundY(c.x, c.z), c.z); c.root.rotation.y = Math.atan2(-c.x, 3 - c.z);
     scene.add(c.root); c.root.traverse(n => { if (n.isMesh) n.castShadow = true; });
     colliders.push({ x: c.x, z: c.z, r: .55 }); npc = c;
   } catch (e) { console.warn("Merchant could not load", e); }
@@ -533,10 +596,13 @@ marker.rotation.x = -Math.PI / 2; marker.visible = false; scene.add(marker);
 function updateNpc(dt) {
   marker.visible = !!moveTarget;
   if (moveTarget) { marker.position.set(moveTarget.x, groundY(moveTarget.x, moveTarget.z) + .08, moveTarget.z); marker.scale.setScalar(1 + .15 * Math.sin(performance.now() / 150)); }
-  if (!npc) return; npc.update(dt);
+  if (!npc) { gateNear = Math.hypot(player.position.x, player.position.z) < 3.4; return; } npc.update(dt);
   const p = player.position, dx = p.x - npc.x, dz = p.z - npc.z, d = Math.hypot(dx, dz), tag = $("npctag");
   if (d < 9) { let diff = Math.atan2(dx, dz) - npc.root.rotation.y; diff = Math.atan2(Math.sin(diff), Math.cos(diff)); npc.root.rotation.y += diff * Math.min(1, dt * 5); }
   npcNear = d < 3.2;
+  const gd = Math.hypot(p.x, p.z), gt = $("gatetag"); gateNear = gd < 3.4;
+  const gv = new THREE.Vector3(0, groundY(0, 0) + 2.3, 0).project(cam);
+  if (gv.z < 1 && gd < 25) { gt.style.display = "block"; gt.style.left = ((gv.x + 1) / 2 * innerWidth) + "px"; gt.style.top = ((1 - gv.y) / 2 * innerHeight) + "px"; gt.innerHTML = "Portal" + (gateNear ? "<br><small>" + (coarse ? "tap it" : "press E or click it") + " to travel</small>" : ""); } else gt.style.display = "none";
   const v = new THREE.Vector3(npc.x, npc.root.position.y + 2.15, npc.z).project(cam);
   if (v.z < 1 && d < 25) {
     tag.style.display = "block"; tag.style.left = ((v.x + 1) / 2 * innerWidth) + "px"; tag.style.top = ((1 - v.y) / 2 * innerHeight) + "px";
@@ -562,10 +628,16 @@ function onTap(x, y) {                  // one click walks there, a quick second
   const ray = rayFrom(x, y);
   if (npc && ray.distanceToPoint(new THREE.Vector3(npc.x, npc.root.position.y + 1, npc.z)) < 1) {
     const p = player.position, d = Math.hypot(npc.x - p.x, npc.z - p.z);
-    if (d < 3.2) openShop(); else moveTarget = { x: npc.x + (p.x - npc.x) / d * 1.8, z: npc.z + (p.z - npc.z) / d * 1.8, run: dbl, shop: true };
+    if (d < 3.2) openShop(); else moveTarget = { x: npc.x + (p.x - npc.x) / d * 1.8, z: npc.z + (p.z - npc.z) / d * 1.8, run: dbl, act: "shop" };
     return;
   }
-  const g = pickGround(ray); if (g && !blocked(g.x, g.z)) moveTarget = { x: g.x, z: g.z, run: dbl };
+  const g = pickGround(ray);
+  if (g && Math.hypot(g.x, g.z) < 2.2) {      // clicked the portal
+    const p = player.position, d = Math.hypot(p.x, p.z);
+    if (d < 3.4) openTravel(); else moveTarget = { x: p.x / d * 2.6, z: p.z / d * 2.6, run: dbl, act: "travel" };
+    return;
+  }
+  if (g && !blocked(g.x, g.z)) moveTarget = { x: g.x, z: g.z, run: dbl };
 }
 async function loadShop() {
   if (shopItems.length) return;
@@ -575,7 +647,20 @@ async function loadShop() {
 function openShop() { if (!CH) return; closeMenu(); hideTip(); $("shopmsg").textContent = ""; $("shop").classList.add("open"); loadShop().then(renderShop); }
 function closeShop() { $("shop").classList.remove("open"); hideTip(); closeMenu(); }
 $("shopx").onclick = closeShop;
-addEventListener("keydown", e => { if (e.code === "KeyE" && npcNear && !$("shop").classList.contains("open") && !dead) openShop(); });
+addEventListener("keydown", e => { if (e.code !== "KeyE" || dead || $("shop").classList.contains("open")) return; if (npcNear) openShop(); else if (gateNear) openTravel(); });
+let gateNear = false;
+function openTravel() {
+  const acts = Object.keys(MAPS).map(k => ({ label: MAPS[k].name + (MAPS[k].id === MAP.id ? " (you are here)" : ""), disabled: MAPS[k].id === MAP.id, fn: () => switchMap(k) }));
+  openMenu(innerWidth / 2 - 100, innerHeight / 2 - 90, "Portal: where to?", acts);
+}
+async function switchMap(id) {
+  if (switching || !MAPS[id] || MAPS[id].id === MAP.id) return; switching = true;
+  const fade = $("fade"); fade.style.background = "#fff"; fade.style.transition = "opacity .4s"; fade.style.opacity = 1;
+  await new Promise(r => setTimeout(r, 450));
+  buildMap(MAPS[id]); moveTarget = null; heading = Math.PI;
+  player.position.set(MAP.spawn.x, groundY(MAP.spawn.x, MAP.spawn.z), MAP.spawn.z);
+  fade.style.opacity = 0; switching = false; notice("Welcome to " + MAP.name);
+}
 function buyMenu(it, owned, e) { openMenu(e.clientX, e.clientY, it.name, [{ label: owned ? "Already owned" : "Buy for " + it.price + " coins", disabled: owned || coins < it.price, fn: () => buyItem(it) }]); }
 function shopCell(it) {
   const row = { item_id: it.id, slot: it.slot, items: it, upgrade_level: 0 }, owned = inv.some(r => r.item_id === it.id), wrap = el("div", "shopcell" + (owned ? " owned" : ""));
@@ -635,21 +720,22 @@ const pending = [], fxs = [], projs = [], dummies = [];
 const later = (ms, fn) => pending.push({ at: performance.now() + ms, fn });
 const stat = k => CH[k] + inv.filter(r => r.equipped).reduce((s, r) => s + itemStat(r, k), 0);
 
-/* training dummies in front of the spawn point */
-(function () {
+/* training dummies: the map decides where they stand */
+function spawnDummies(list, hpMax) {
+  dummies.forEach(d => { scene.remove(d.group); d.group.traverse(n => { if (n.geometry) n.geometry.dispose(); }); d.bar.remove(); }); dummies.length = 0;
   const wood = new THREE.MeshStandardMaterial({ color: 0x8a6a4a }), sack = new THREE.MeshStandardMaterial({ color: 0xc8b27a }), red = new THREE.MeshStandardMaterial({ color: 0xc83a3a });
-  [[-6, -6], [-3, -8], [0, -9], [3, -8], [6, -6]].forEach(([x, z]) => {
+  list.forEach(([x, z]) => {
     const g = new THREE.Group(), add = (m, px, py, pz) => { m.position.set(px, py, pz); m.castShadow = true; g.add(m); return m; };
     add(new THREE.Mesh(new THREE.CylinderGeometry(.12, .15, 1.7, 8), wood), 0, .85, 0);
     add(new THREE.Mesh(new THREE.BoxGeometry(1.1, .12, .12), wood), 0, 1.3, 0);
     add(new THREE.Mesh(new THREE.SphereGeometry(.28, 12, 10), sack), 0, 1.85, 0);
-    const ring = add(new THREE.Mesh(new THREE.TorusGeometry(.3, .06, 8, 20), red), 0, 1.25, .12);
+    add(new THREE.Mesh(new THREE.TorusGeometry(.3, .06, 8, 20), red), 0, 1.25, .12);
     g.position.set(x, groundY(x, z), z); scene.add(g);
     const bar = el("div", "hpbar"); bar.appendChild(el("i")); $("bars").appendChild(bar);
-    dummies.push({ x, z, group: g, mats: [wood, sack, red], bar, hp: 600, max: 600, dead: false, respawn: 0, flash: 0, wob: 0, stun: 0, freeze: 0 });
+    dummies.push({ x, z, group: g, mats: [wood, sack, red], bar, hp: hpMax || 600, max: hpMax || 600, dead: false, respawn: 0, flash: 0, wob: 0, stun: 0, freeze: 0 });
     colliders.push({ x, z, r: .45 });
   });
-})();
+}
 
 function aimDir() {
   const fx = -Math.sin(yaw), fz = -Math.cos(yaw), p = player.position; let best = null, bd = 28;
@@ -768,7 +854,7 @@ addEventListener("keydown", e => {
   if (e.code === "Digit2" || e.code === "Numpad2") useSkill(1);
 });
 function updateCombat(now, dt) {
-  updateVitals(dt); updateNpc(dt);
+  updateVitals(dt); updateNpc(dt); updateSnow(dt); drawMini();
   for (let i = pending.length - 1; i >= 0; i--) if (now >= pending[i].at) { const f = pending[i].fn; pending.splice(i, 1); f(); }
   for (let i = projs.length - 1; i >= 0; i--) {
     const q = projs[i], step = q.speed * dt; let done = false;
@@ -854,6 +940,31 @@ $("oSens").oninput = e => { opts.sens = parseFloat(e.target.value); applyOpts();
 $("oHurt").onclick = () => takeDamage(100);
 addEventListener("keydown", e => { if (e.code === "Escape") { menu.classList.remove("open"); optsBox.classList.remove("open"); closeShop(); } });
 applyOpts();
+
+/* ---------- Minimap ---------- */
+const MM = 150, MR = 90, mini = $("mini"), mctx = mini.getContext("2d"), mstatic = document.createElement("canvas"); mstatic.width = mstatic.height = MM;
+function drawMiniStatic() {
+  const g = mstatic.getContext("2d"), img = g.createImageData(MM, MM);
+  for (let j = 0; j < MM; j++) for (let i = 0; i < MM; i++) {
+    const x = (i / MM * 2 - 1) * MR, z = (j / MM * 2 - 1) * MR, y = MAP.height(x, z); let c = MAP.color(y, x, z);
+    if (MAP.water && y < MAP.water.y) c = new THREE.Color(MAP.water.color);
+    const sh = 1 + Math.max(-.22, Math.min(.22, (y - MAP.height(x + 2.5, z + 2.5)) * .09)), k = (j * MM + i) * 4, out = Math.hypot(x, z) > MAP.bound ? .45 : 1;
+    img.data[k] = Math.min(255, c.r * 255 * sh * out); img.data[k + 1] = Math.min(255, c.g * 255 * sh * out); img.data[k + 2] = Math.min(255, c.b * 255 * sh * out); img.data[k + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+}
+function drawMini() {
+  if (!hero) return;
+  const px = v => (v / MR + 1) / 2 * MM, dot = (x, z, r, color) => { mctx.fillStyle = color; mctx.beginPath(); mctx.arc(px(x), px(z), r, 0, 6.3); mctx.fill(); };
+  mctx.clearRect(0, 0, MM, MM); mctx.drawImage(mstatic, 0, 0);
+  mctx.strokeStyle = "#b9a0ff"; mctx.lineWidth = 2; mctx.beginPath(); mctx.arc(px(0), px(0), 4, 0, 6.3); mctx.stroke();      // portal
+  dummies.forEach(d => { if (!d.dead) dot(d.x, d.z, 2.6, "#ff4a4a"); });
+  if (npc) dot(npc.x, npc.z, 3.4, "#ffd860");
+  if (moveTarget) { mctx.strokeStyle = "#fff"; mctx.lineWidth = 1.5; mctx.beginPath(); mctx.arc(px(moveTarget.x), px(moveTarget.z), 3, 0, 6.3); mctx.stroke(); }
+  const p = player.position; mctx.save(); mctx.translate(px(p.x), px(p.z)); mctx.rotate(Math.PI - heading);
+  mctx.fillStyle = "#fff"; mctx.strokeStyle = "#000"; mctx.lineWidth = 1.5; mctx.beginPath(); mctx.moveTo(0, -6); mctx.lineTo(4.5, 5); mctx.lineTo(0, 2.5); mctx.lineTo(-4.5, 5); mctx.closePath(); mctx.fill(); mctx.stroke(); mctx.restore();
+}
+buildMap(MAPS.meadow);
 
 /* ---------- Load the chosen character ---------- */
 (async () => {
