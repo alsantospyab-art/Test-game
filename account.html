@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My account</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head><body>
+<main class="card wide">
+  <h1>My account</h1>
+  <p class="sub"><a href="landing.html">Back to my characters</a></p>
+  <div id="notice" class="notice" hidden></div>
+
+  <h2>Profile</h2>
+  <div class="kv" id="profile"><span>Loading...</span></div>
+
+  <h2>Change password</h2>
+  <form id="pwf" novalidate>
+    <label for="cur">Current password</label>
+    <div class="pw"><input type="password" id="cur" name="cur" autocomplete="current-password"><button type="button" data-toggle="cur">Show</button></div>
+    <label for="np">New password</label>
+    <div class="pw"><input type="password" id="np" name="np" autocomplete="new-password"><button type="button" data-toggle="np">Show</button></div>
+    <div class="meter" id="meter"><i></i></div><div class="hint2">At least 8 characters, with letters and numbers.</div>
+    <label for="np2">Confirm new password</label>
+    <div class="pw"><input type="password" id="np2" name="np2" autocomplete="new-password"><button type="button" data-toggle="np2">Show</button></div>
+    <button class="btn" type="submit">Change password</button>
+    <div id="msg" class="msg" role="status"></div>
+  </form>
+
+  <h2>Sessions</h2>
+  <p>You are logged in on this device. If you used a shared computer or lost a phone, log out everywhere else.</p>
+  <button class="btn alt2" id="others">Log out of my other devices</button>
+  <button class="btn alt2" id="all">Log out of all devices (including this one)</button>
+  <button class="btn alt2" id="out">Log out</button>
+  <div id="msg2" class="msg" role="status"></div>
+
+  <h2>Recent activity</h2>
+  <div class="scroll"><table class="log"><thead><tr><th>When</th><th>What</th><th>Device</th><th>IP address</th></tr></thead><tbody id="log"><tr><td colspan="4">Loading...</td></tr></tbody></table></div>
+  <p class="sub" style="margin-top:8px">If you see activity you do not recognise, change your password and log out of all devices.</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="js/config.js"></script>
+<script src="js/auth.js"></script>
+<script>
+  const $ = id => document.getElementById(id), EV = { login: "Logged in", logout: "Logged out", idle_logout: "Logged out (inactive)", password_changed: "Password changed", password_reset: "Password reset" };
+  function device(ua) {
+    ua = ua || ""; const b = /Edg\//.test(ua) ? "Edge" : /OPR\//.test(ua) ? "Opera" : /Chrome\//.test(ua) ? "Chrome" : /Firefox\//.test(ua) ? "Firefox" : /Safari\//.test(ua) ? "Safari" : "Browser";
+    const o = /Windows/.test(ua) ? "Windows" : /Android/.test(ua) ? "Android" : /iPhone|iPad/.test(ua) ? "iOS" : /Mac OS/.test(ua) ? "Mac" : /Linux/.test(ua) ? "Linux" : "";
+    return ua ? b + (o ? " on " + o : "") : "Unknown";
+  }
+  const row = (k, v) => { const a = document.createElement("span"), b = document.createElement("span"); a.textContent = k; b.textContent = v; return [a, b]; };
+  (async () => {
+    const session = await requireSession(); if (!session) return;
+    Auth.wireToggles(); Auth.wirePassword($("np"), $("meter"), null);
+    const n = Auth.takeNotice(); if (n) { $("notice").textContent = n; $("notice").hidden = false; }
+    const { data: p } = await db.from("profiles").select("username,first_name,last_name,mobile,email").eq("id", session.user.id).single();
+    const box = $("profile"); box.innerHTML = "";
+    const mob = p && p.mobile ? p.mobile.slice(0, 2) + "*".repeat(Math.max(0, p.mobile.length - 5)) + p.mobile.slice(-3) : "";
+    [["Username", p ? p.username : "-"], ["Name", p ? p.first_name + " " + p.last_name : "-"], ["Email", session.user.email], ["Mobile", mob || "-"], ["Member since", new Date(session.user.created_at).toLocaleDateString()]]
+      .forEach(([k, v]) => row(k, v).forEach(el => box.appendChild(el)));
+    const lg = await db.from("login_log").select("event,ip,user_agent,created_at").order("created_at", { ascending: false }).limit(15), tb = $("log"); tb.innerHTML = "";
+    if (lg.error || !lg.data.length) { tb.innerHTML = "<tr><td colspan='4'>" + (lg.error ? "Activity log is not set up yet (run the Part 11 SQL)." : "Nothing yet.") + "</td></tr>"; }
+    else lg.data.forEach(r => { const tr = document.createElement("tr"); [new Date(r.created_at).toLocaleString(), EV[r.event] || r.event, device(r.user_agent), r.ip || "-"].forEach(t => { const td = document.createElement("td"); td.textContent = t; tr.appendChild(td); }); tb.appendChild(tr); });
+
+    $("pwf").addEventListener("submit", async e => {
+      e.preventDefault(); const f = e.target, msg = $("msg"), btn = f.querySelector("button[type=submit]");
+      const cur = f.elements.cur.value, np = f.elements.np.value;
+      if (!cur) return Auth.showMsg(msg, "Enter your current password.", "err");
+      const bad = Auth.pwProblem(np); if (bad) return Auth.showMsg(msg, bad, "err");
+      if (np !== f.elements.np2.value) return Auth.showMsg(msg, "The new passwords do not match.", "err");
+      if (np === cur) return Auth.showMsg(msg, "Choose a password different from the current one.", "err");
+      btn.disabled = true; Auth.showMsg(msg, "Checking...");
+      const chk = await db.auth.signInWithPassword({ email: session.user.email, password: cur });
+      if (chk.error) { btn.disabled = false; return Auth.showMsg(msg, "Your current password is not correct.", "err"); }
+      const { error } = await db.auth.updateUser({ password: np }); btn.disabled = false;
+      if (error) return Auth.showMsg(msg, error.message, "err");
+      await Auth.logEvent("password_changed"); f.reset(); Auth.showMsg(msg, "Password changed.", "ok");
+    });
+    $("others").onclick = async () => { const { error } = await db.auth.signOut({ scope: "others" }); Auth.showMsg($("msg2"), error ? error.message : "Your other devices were logged out.", error ? "err" : "ok"); };
+    $("all").onclick = () => logout("all", "global");
+    $("out").onclick = () => logout();
+  })();
+</script>
+</body></html>

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Choose a new password</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head><body>
+<main class="card">
+  <h1>New password</h1>
+  <p class="sub" id="state">Checking your reset link...</p>
+  <form id="f" novalidate hidden>
+    <label for="password">New password</label>
+    <div class="pw"><input type="password" id="password" name="password" autocomplete="new-password"><button type="button" data-toggle="password">Show</button></div>
+    <div class="meter" id="meter"><i></i></div><div class="hint2" id="phint">At least 8 characters, with letters and numbers.</div>
+    <label for="confirm">Confirm new password</label>
+    <div class="pw"><input type="password" id="confirm" name="confirm" autocomplete="new-password"><button type="button" data-toggle="confirm">Show</button></div>
+    <button class="btn" type="submit">Save new password</button>
+    <div id="msg" class="msg" role="status"></div>
+  </form>
+  <p class="alt" id="bad" hidden>This reset link is invalid or has expired. <a href="forgot.html">Ask for a new one</a>.</p>
+  <p class="alt"><a href="index.html">Back to login</a></p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="js/config.js"></script>
+<script src="js/auth.js"></script>
+<script>
+  const f = document.getElementById("f"), msg = document.getElementById("msg"); let ready = false;
+  Auth.wireToggles(); Auth.wirePassword(f.elements.password, document.getElementById("meter"), null);
+  function showForm() { ready = true; document.getElementById("state").textContent = "Choose a new password for your account."; f.hidden = false; }
+  db.auth.onAuthStateChange(ev => { if (ev === "PASSWORD_RECOVERY") showForm(); });   // fired when the emailed link is opened
+  setTimeout(() => { if (!ready) { document.getElementById("state").textContent = ""; document.getElementById("bad").hidden = false; } }, 3500);
+  f.addEventListener("submit", async e => {
+    e.preventDefault(); const pw = f.elements.password.value, btn = f.querySelector("button[type=submit]");
+    const bad = Auth.pwProblem(pw); if (bad) return Auth.showMsg(msg, bad, "err");
+    if (pw !== f.elements.confirm.value) return Auth.showMsg(msg, "Passwords do not match.", "err");
+    btn.disabled = true; Auth.showMsg(msg, "Saving...");
+    const { error } = await db.auth.updateUser({ password: pw });
+    if (error) { btn.disabled = false; return Auth.showMsg(msg, error.message, "err"); }
+    await Auth.logEvent("password_reset");
+    await db.auth.signOut({ scope: "global" });        // end every other session too
+    Auth.setNotice("Password updated. Please log in with your new password."); location.href = "index.html";
+  });
+</script>
+</body></html>

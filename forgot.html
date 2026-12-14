@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Forgot password</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head><body>
+<main class="card">
+  <h1>Forgot password?</h1>
+  <p class="sub">Enter your username or email and we will send you a link to choose a new password.</p>
+  <form id="f" novalidate>
+    <label for="identity">Username or email</label>
+    <input type="text" id="identity" name="identity" autocomplete="username">
+    <button class="btn" type="submit">Send reset link</button>
+    <div id="msg" class="msg" role="status"></div>
+  </form>
+  <p class="alt">Forgot your username? Log in with your email address instead.</p>
+  <p class="alt"><a href="index.html">Back to login</a></p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="js/config.js"></script>
+<script src="js/auth.js"></script>
+<script>document.getElementById("f").addEventListener("submit", Auth.handleForgot);</script>
+</body></html>
