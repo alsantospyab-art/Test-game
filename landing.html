@@ -53,10 +53,12 @@
   @keyframes flash{60%{opacity:0}100%{opacity:1}}
   @media(max-width:640px){.slots{grid-template-columns:1fr}.slot{min-height:150px}#info{left:16px;right:16px;width:auto;top:64px;padding:12px}#info .row2{display:inline-flex;gap:6px;margin-right:12px;border:0}}
   @media(prefers-reduced-motion:reduce){#ring,#loader.warp #ring{animation:none}}
+  .top a.acc{border:1px solid var(--line);color:var(--mute);padding:8px 14px;border-radius:6px;text-decoration:none;font-size:14px}
+  .top a.acc:hover{border-color:var(--gold);color:var(--gold)}
 </style>
 </head><body>
 <div class="wrap">
-  <div class="top"><h1 id="hello">Loading...</h1><button id="out">Log out</button></div>
+  <div class="top"><div><h1 id="hello">Loading...</h1><div id="lastlogin" style="color:var(--mute);font-size:12px;margin-top:2px"></div></div><div style="display:flex;gap:8px"><a class="acc" href="account.html">Account</a><button id="out">Log out</button></div></div>
   <div class="slots" id="slots"></div>
   <a class="create" id="create" href="create.html">Create character</a>
   <div class="hint" id="hint" role="status"></div>
@@ -224,6 +226,7 @@ async function startGame() {
     db.from("characters").select("id,slot,name,class,gender,level,hair_style,face,skin_color,hair_color,vitality,might,agility,defense,luck").order("slot")
   ]);
   $("hello").textContent = "Hello, " + (p.data ? p.data.username : session.user.email);
+  db.from("login_log").select("created_at").eq("event", "login").order("created_at", { ascending: false }).limit(2).then(r => { if (!r.error && r.data && r.data.length > 1) $("lastlogin").textContent = "Last login: " + new Date(r.data[1].created_at).toLocaleString(); });
   if (c.error) $("hint").textContent = "Could not load characters: " + c.error.message;
   chars = c.data || [];
   render();

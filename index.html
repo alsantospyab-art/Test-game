@@ -8,21 +8,29 @@
 <main class="card">
   <h1>Welcome back</h1>
   <p class="sub">Log in to continue your adventure.</p>
+  <div id="notice" class="notice" hidden></div>
   <form id="f" novalidate>
     <label for="identity">Username or email</label>
     <input type="text" id="identity" name="identity" autocomplete="username">
     <label for="password">Password</label>
-    <input type="password" id="password" name="password" autocomplete="current-password">
+    <div class="pw"><input type="password" id="password" name="password" autocomplete="current-password"><button type="button" data-toggle="password">Show</button></div>
+    <label class="check"><input type="checkbox" name="remember" checked> <span>Keep me logged in on this device</span></label>
     <button class="btn" type="submit">Log in</button>
     <div id="msg" class="msg" role="status"></div>
+    <button type="button" id="resend" class="linkbtn" hidden>Resend the confirmation email</button>
   </form>
+  <p class="alt"><a href="forgot.html">Forgot your password?</a></p>
   <p class="alt">New here? <a href="register.html">Create an account</a></p>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="js/config.js"></script>
 <script src="js/auth.js"></script>
 <script>
-  db.auth.getSession().then(({data}) => { if (data.session) location.href = "landing.html"; });
-  document.getElementById("f").addEventListener("submit", handleLogin);
+  const n = Auth.takeNotice(); if (n) { const box = document.getElementById("notice"); box.textContent = n; box.hidden = false; }
+  Auth.wireToggles();
+  db.auth.getSession().then(({ data }) => { if (data.session) location.href = "landing.html"; });
+  const form = document.getElementById("f");
+  form.addEventListener("submit", handleLogin);
+  if (Auth.lockLeft() > 0) Auth.lockUI(form.querySelector("button[type=submit]"), document.getElementById("msg"));
 </script>
 </body></html>
