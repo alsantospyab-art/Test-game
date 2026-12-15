@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Weapon Lab</title>
+<style>
+  :root{--panel:rgba(22,18,40,.94);--line:#3a2f5c;--gold:#d8b45a;--text:#ece8f6;--mute:#9d94bd}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(ellipse at 40% 30%,#2b2060,#0b0918);font-family:system-ui,sans-serif;color:var(--text)}
+  #view{position:fixed;inset:0;right:360px;touch-action:none;cursor:grab}
+  #drop{position:fixed;left:20px;top:20px;right:380px;pointer-events:none;color:var(--mute);font-size:14px}
+  #panel{position:fixed;top:0;right:0;bottom:0;width:360px;background:var(--panel);border-left:1px solid var(--line);padding:14px;overflow:auto;z-index:2}
+  h1{font-size:18px;margin:0 0 4px;color:var(--gold)}
+  h2{font-size:13px;margin:18px 0 6px;color:var(--gold);border-top:1px solid var(--line);padding-top:12px}
+  .seg{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px}
+  button,select,input[type=text],input[type=number]{background:#0f0c1f;border:1px solid var(--line);color:var(--text);border-radius:6px;padding:6px 9px;font:inherit;font-size:12px}
+  button{cursor:pointer}button.on{border-color:var(--gold);color:var(--gold)}
+  button.main{border-color:var(--gold);color:var(--gold);font-weight:600}
+  button:disabled{opacity:.4;cursor:default}
+  label.f{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute);margin:4px 0}
+  label.f span{width:74px;flex:none}label.f input[type=range]{flex:1;min-width:0}label.f b{width:46px;text-align:right;color:var(--text);font-weight:500}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .row2 label{font-size:11px;color:var(--mute);display:block}.row2 input,.row2 select{width:100%;margin-top:2px}
+  textarea{width:100%;height:110px;background:#0b0918;color:#cfe;border:1px solid var(--line);border-radius:6px;font:11px monospace;padding:6px}
+  p,li{font-size:12px;color:var(--mute);line-height:1.5}ul{padding-left:18px;margin:4px 0}
+  #status{font-size:12px;margin:6px 0;min-height:16px;color:var(--gold)}#status.err{color:#ff9a9a}
+  a{color:var(--gold)}
+  @media(max-width:800px){#view{right:0;bottom:55%}#panel{top:45%;width:auto;left:0;border-left:0;border-top:1px solid var(--line)}#drop{display:none}}
+</style>
+</head><body>
+<div id="view"></div>
+<div id="drop">Drag a weapon .glb file onto the picture, or use the Import button.</div>
+<div id="panel">
+  <h1>Weapon Lab</h1>
+  <p>Import a weapon model, fit it into the hand, then export what the game needs. <a href="landing.html">Back to the game</a></p>
+
+  <h2>1. Kind of weapon</h2>
+  <div class="seg" id="types"></div>
+  <div class="seg" id="genders"></div>
+
+  <h2>2. Import the model (.glb)</h2>
+  <input type="file" id="file" accept=".glb,.gltf">
+  <div id="status">Nothing imported yet. You can still preview the weapons already in your game below.</div>
+  <label class="f"><span>Already in game</span><select id="existing"></select></label>
+
+  <h2>3. Fit it into the hand</h2>
+  <div class="seg">
+    <button class="main" id="auto">Auto-fit</button><button id="flip">Flip upside down</button><button id="rx">Turn X 90</button><button id="ry">Turn Y 90</button><button id="rz">Turn Z 90</button>
+  </div>
+  <div id="sliders"></div>
+  <div class="seg" style="margin-top:6px" id="anims"></div>
+  <p>Tip: press <b>Auto-fit</b> first. The blade or shaft should point up out of the fist. Use <b>Flip</b> if it points down, and <b>Turn Y 90</b> if the flat side faces the wrong way.</p>
+
+  <h2>4. Which weapon is it?</h2>
+  <label class="f"><span>Use for</span><select id="useFor"></select></label>
+  <div id="newItem" hidden>
+    <div class="row2">
+      <label>Name<input type="text" id="nName" value="Katana"></label>
+      <label>Tier<select id="nTier"><option value="1">1 Starter</option><option value="2" selected>2 Iron</option><option value="3">3 Golden</option></select></label>
+      <label>Might<input type="number" id="nMight" value="28"></label>
+      <label>Agility<input type="number" id="nAgi" value="0"></label>
+      <label>Luck<input type="number" id="nLuck" value="2"></label>
+      <label>Price (coins)<input type="number" id="nPrice" value="400"></label>
+    </div>
+  </div>
+
+  <h2>5. Export</h2>
+  <div class="seg"><button class="main" id="gen" disabled>Generate</button><button id="dlJson" disabled>Download weapons.json</button><button id="dlIcon" disabled>Download icon (.png)</button></div>
+  <label class="f"><span>weapons.json</span></label><textarea id="outJson" readonly></textarea>
+  <label class="f"><span>SQL (new weapons only)</span></label><textarea id="outSql" readonly></textarea>
+  <div class="seg"><button id="cpSql" disabled>Copy the SQL</button></div>
+  <ul>
+    <li>Upload your <b>.glb</b> file and the <b>icon .png</b> to the <b>models/weapons/</b> folder.</li>
+    <li>Replace <b>models/weapons/weapons.json</b> with the downloaded one.</li>
+    <li>For a new weapon, run the SQL in Supabase (SQL Editor). Then it appears in the shop.</li>
+  </ul>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="js/weapons3d.js"></script>
+<script src="js/char3d.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const LEN = { sword: 1.0, staff: 1.6, bow: 1.1 }, GRIP = { sword: .12, staff: .35, bow: .5 };
+const CLS = { sword: "warrior", staff: "mage", bow: "archer" }, TIERCOL = { 1: "#a9a9a9", 2: "#cfd6e6", 3: "#f0c850" };
+const EXIST = { sword: ["sword_starter", "sword_iron", "sword_gold"], staff: ["staff_starter", "staff_iron", "staff_gold"], bow: ["bow_starter", "bow_iron", "bow_gold"] };
+const ATK = { sword: "Sword_Attack", staff: "Spell_Simple_Shoot", bow: "Pistol_Shoot" };
+let gender = "male", type = "sword", c = null, src = null, model = null, wrap = null, fileName = "", token = 0, iconName = "", lastIcon = "", lastJson = "";
+const st = { scale: 1, rot: [0, 0, 0], pos: [0, 0, 0] };
+
+/* ---- scene ---- */
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.outputEncoding = THREE.sRGBEncoding; $("view").appendChild(renderer.domElement);
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(35, 1, .02, 50);
+scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x3a2a60, 1.0));
+const key = new THREE.DirectionalLight(0xffffff, 1.1); key.position.set(2, 4, 4); scene.add(key);
+const rim = new THREE.DirectionalLight(0x9a7bff, .9); rim.position.set(-3, 2, -3); scene.add(rim);
+const floor = new THREE.Mesh(new THREE.CylinderGeometry(.9, .9, .04, 40), new THREE.MeshStandardMaterial({ color: 0x2a2150 })); floor.position.y = -.02; scene.add(floor);
+let camDist = 3.4, camY = 1.1, spin = .5, drag = false, lx = 0;
+function resize() { const v = $("view"); renderer.setSize(v.clientWidth, v.clientHeight); cam.aspect = v.clientWidth / v.clientHeight; cam.updateProjectionMatrix(); }
+addEventListener("resize", resize); resize();
+const v = $("view");
+v.addEventListener("pointerdown", e => { drag = true; lx = e.clientX; v.setPointerCapture(e.pointerId); });
+v.addEventListener("pointermove", e => { if (drag) { spin += (e.clientX - lx) * .01; lx = e.clientX; } });
+v.addEventListener("pointerup", () => { drag = false; });
+addEventListener("wheel", e => { if (e.target === renderer.domElement) camDist = Math.max(1, Math.min(8, camDist + e.deltaY * .003)); }, { passive: true });
+v.addEventListener("dragover", e => e.preventDefault());
+v.addEventListener("drop", e => { e.preventDefault(); if (e.dataTransfer.files[0]) importFile(e.dataTransfer.files[0]); });
+
+/* ---- character ---- */
+const status = (t, err) => { $("status").textContent = t; $("status").className = err ? "err" : ""; };
+async function buildChar() {
+  const tk = ++token; status("Loading the character...");
+  try {
+    const nc = await Char3D.create({ gender, hair: 0, gear: { helmet: 0, armor: 2, gloves: 0, pants: 2, boots: 2 } });
+    if (tk !== token) { nc.dispose(); return; }
+    if (c) c.dispose(); c = nc; scene.add(c.root); attachModel(); c.play(c.idle); status(model ? "Loaded " + fileName : "Ready. Import a weapon model.");
+  } catch (e) { status("Error: " + e.message, true); }
+}
+function attachModel() { if (c && wrap) c.setWeaponGroup(type, wrap, LEN[type]); else if (c) c.clearWeapon(); }
+
+/* ---- import and fit ---- */
+function rad(d) { return d * Math.PI / 180; }
+function transformed(obj, s) { obj.scale.setScalar(s.scale); obj.rotation.set(rad(s.rot[0]), rad(s.rot[1]), rad(s.rot[2])); obj.position.set(s.pos[0], s.pos[1], s.pos[2]); return obj; }
+function apply() { if (model) transformed(model, st); }
+function measure(s) { const t = new THREE.Group(); t.add(transformed(src.clone(true), s)); t.updateMatrixWorld(true); return new THREE.Box3().setFromObject(t); }
+function importFile(file) {
+  if (!/\.(glb|gltf)$/i.test(file.name)) return status("Please choose a .glb file.", true);
+  const url = URL.createObjectURL(file); status("Reading " + file.name + "...");
+  new THREE.GLTFLoader().load(url, g => {
+    URL.revokeObjectURL(url); src = g.scene; model = src.clone(true); wrap = new THREE.Group(); wrap.add(model);
+    fileName = file.name.toLowerCase().replace(/[^a-z0-9._-]/g, "_"); if (!/\.glb$/.test(fileName)) fileName = fileName.replace(/\.gltf$/, ".glb");
+    $("existing").value = ""; autoFit(); attachModel(); setButtons(); status("Loaded " + file.name + ". Check it in the hand, then adjust.");
+  }, undefined, () => { URL.revokeObjectURL(url); status("Could not read that file. Use a single .glb file (a .gltf that needs separate .bin or texture files will not work).", true); });
+}
+function autoFit() {
+  if (!src) return;
+  const z = { scale: 1, rot: [0, 0, 0], pos: [0, 0, 0] }, sz = measure(z).getSize(new THREE.Vector3());
+  st.rot = sz.x >= sz.y && sz.x >= sz.z ? [0, 0, 90] : (sz.z >= sz.x && sz.z >= sz.y ? [-90, 0, 0] : [0, 0, 0]);   // longest direction becomes "up"
+  st.scale = 1; st.pos = [0, 0, 0];
+  const h = measure(st).getSize(new THREE.Vector3()).y || 1; st.scale = LEN[type] / h;
+  const box = measure(st), ctr = box.getCenter(new THREE.Vector3()), gy = box.min.y + GRIP[type] * (box.max.y - box.min.y);
+  st.pos = [-ctr.x, -gy, -ctr.z]; apply(); syncSliders();
+}
+const SL = [["scale", null, "Size", .02, 6, .01], ["rot", 0, "Turn X", -180, 180, 1], ["rot", 1, "Turn Y", -180, 180, 1], ["rot", 2, "Turn Z", -180, 180, 1], ["pos", 0, "Move X", -.6, .6, .005], ["pos", 1, "Move Y", -1, 1, .005], ["pos", 2, "Move Z", -.6, .6, .005]];
+function buildSliders() {
+  const box = $("sliders"); box.innerHTML = "";
+  SL.forEach(([k, i, label, mn, mx, step], n) => {
+    const l = document.createElement("label"); l.className = "f"; l.innerHTML = '<span></span><input type="range"><b></b>'; l.firstChild.textContent = label;
+    const r = l.querySelector("input"), out = l.querySelector("b"); r.min = mn; r.max = mx; r.step = step; r.dataset.n = n;
+    r.oninput = () => { const val = parseFloat(r.value); if (i === null) st[k] = val; else st[k][i] = val; out.textContent = val.toFixed(step < 1 ? (step < .01 ? 3 : 2) : 0); apply(); };
+    box.appendChild(l);
+  });
+  syncSliders();
+}
+function syncSliders() { document.querySelectorAll("#sliders input").forEach(r => { const [k, i] = SL[r.dataset.n]; const val = i === null ? st[k] : st[k][i]; r.value = val; r.nextElementSibling.textContent = (+val).toFixed(SL[r.dataset.n][5] < 1 ? (SL[r.dataset.n][5] < .01 ? 3 : 2) : 0); }); }
+$("auto").onclick = autoFit;
+$("flip").onclick = () => { st.rot[0] = (st.rot[0] + 180) % 360; if (st.rot[0] > 180) st.rot[0] -= 360; st.pos[1] = -st.pos[1]; apply(); syncSliders(); };
+["x", "y", "z"].forEach((a, i) => { $("r" + a).onclick = () => { st.rot[i] = ((st.rot[i] + 90 + 180) % 360) - 180; apply(); syncSliders(); }; });
+
+/* ---- panel: kind, gender, existing weapons, animation ---- */
+function buildPanel() {
+  const mk = (id, items, on, fn) => { const b = $(id); b.innerHTML = ""; items.forEach(([label, val]) => { const e = document.createElement("button"); e.textContent = label; e.className = on(val) ? "on" : ""; e.onclick = () => fn(val); b.appendChild(e); }); };
+  mk("types", [["Sword", "sword"], ["Staff", "staff"], ["Bow", "bow"]], x => type === x, x => { type = x; buildPanel(); if (model) autoFit(); attachModel(); fillUse(); fillExisting(); });
+  mk("genders", [["Male character", "male"], ["Female character", "female"]], x => gender === x, x => { gender = x; buildPanel(); buildChar(); });
+  mk("anims", [["Ready", "READY"], ["Idle", "Idle_Loop"], ["Walk", "Walk_Loop"], ["Run", "Jog_Fwd_Loop"], ["Attack", "ATTACK"]], () => false, x => { if (!c) return; c.play(x === "READY" ? c.idle : x === "ATTACK" ? ATK[type] : x); });
+}
+function fillExisting() {
+  const s = $("existing"); s.innerHTML = '<option value="">- preview a weapon already in the game -</option>';
+  const ids = EXIST[type].concat(Object.keys(Weapons3D.manifest().weapons).filter(k => k.indexOf(type + "_") === 0 && EXIST[type].indexOf(k) < 0));
+  ids.forEach(id => { const o = document.createElement("option"); o.value = id; o.textContent = id + (Weapons3D.manifest().weapons[id] ? " (imported model)" : " (built-in)"); s.appendChild(o); });
+}
+$("existing").onchange = async e => {
+  const id = e.target.value; if (!id || !c) return; model = wrap = src = null; setButtons();
+  const tier = /gold$/.test(id) ? 3 : /iron$/.test(id) ? 2 : /starter$/.test(id) ? 1 : 2;
+  await c.setWeapon({ type, tier, id }); c.play(c.idle); status("Showing " + id + " from the game.");
+};
+function fillUse() {
+  const s = $("useFor"); s.innerHTML = "";
+  EXIST[type].forEach(id => { const o = document.createElement("option"); o.value = id; o.textContent = "the existing item " + id; s.appendChild(o); });
+  const o = document.createElement("option"); o.value = "__new__"; o.textContent = "A NEW weapon (adds it to the shop)"; s.appendChild(o); toggleNew();
+}
+function toggleNew() { $("newItem").hidden = $("useFor").value !== "__new__"; }
+$("useFor").onchange = toggleNew;
+function setButtons() { ["gen", "dlIcon"].forEach(i => { $(i).disabled = !src; }); $("dlJson").disabled = !lastJson; $("cpSql").disabled = !$("outSql").value; }
+
+/* ---- export ---- */
+const slug = t => t.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+function currentId() { return $("useFor").value === "__new__" ? type + "_" + slug($("nName").value || "weapon") : $("useFor").value; }
+function pngDataUrl() {
+  const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(192, 192); r.outputEncoding = THREE.sRGBEncoding;
+  const sc = new THREE.Scene(), cm = new THREE.OrthographicCamera(-1, 1, 1, -1, .01, 20);
+  sc.add(new THREE.HemisphereLight(0xffffff, 0x777799, 1.3)); const dl = new THREE.DirectionalLight(0xffffff, 1.2); dl.position.set(1, 2, 3); sc.add(dl);
+  const g = new THREE.Group(); g.add(transformed(src.clone(true), st)); if (type !== "bow") g.rotation.z = -Math.PI / 4; else g.rotation.y = -Math.PI / 5;
+  sc.add(g); sc.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(g), ctr = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3()), half = Math.max(sz.x, sz.y) * .58;
+  cm.left = -half; cm.right = half; cm.top = half; cm.bottom = -half; cm.position.set(ctr.x, ctr.y, 6); cm.lookAt(ctr.x, ctr.y, 0); cm.updateProjectionMatrix();
+  r.render(sc, cm); const url = r.domElement.toDataURL("image/png"); r.dispose(); return url;
+}
+function download(name, href) { const a = document.createElement("a"); a.href = href; a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
+$("gen").onclick = () => {
+  if (!src) return;
+  const id = currentId(), tier = $("useFor").value === "__new__" ? +$("nTier").value : (/gold$/.test(id) ? 3 : /iron$/.test(id) ? 2 : 1);
+  const m = JSON.parse(JSON.stringify(Weapons3D.manifest())); const round = n => Math.round(n * 1000) / 1000;
+  iconName = id + ".png";
+  m.weapons[id] = { file: fileName, scale: round(st.scale), rot: st.rot.map(round), pos: st.pos.map(round), length: LEN[type], icon: iconName, v: Date.now() % 100000 };
+  lastJson = JSON.stringify(m, null, 2); $("outJson").value = lastJson;
+  if ($("useFor").value === "__new__") {
+    const n = $("nName").value.replace(/'/g, "''");
+    $("outSql").value = "-- adds the new weapon to the shop\ninsert into public.items (id, name, slot, class_req, tier, color, might, agility, luck, price) values\n('" + id + "', '" + n + "', 'weapon', '" + CLS[type] + "', " + tier + ", '" + TIERCOL[tier] + "', " + (+$("nMight").value || 0) + ", " + (+$("nAgi").value || 0) + ", " + (+$("nLuck").value || 0) + ", " + (+$("nPrice").value || 0) + ");\n\n-- IMPORTANT (run once): new characters should only get their starter weapon, not every tier-1 weapon\ncreate or replace function public.grant_starter_items(p_char uuid) returns void\nlanguage plpgsql security definer set search_path = public as $$\ndeclare v_class text;\nbegin\n  select class into v_class from characters where id = p_char;\n  insert into character_items (character_id, item_id, slot)\n  select p_char, i.id, i.slot from items i\n  where i.id = (case v_class when 'warrior' then 'sword_starter' when 'archer' then 'bow_starter' else 'staff_starter' end)\n  on conflict (character_id, item_id) do nothing;\nend; $$;";
+  } else $("outSql").value = "";
+  setButtons(); status("Done. Download the files below and upload them (see the steps).");
+};
+$("dlJson").onclick = () => download("weapons.json", URL.createObjectURL(new Blob([lastJson], { type: "application/json" })));
+$("dlIcon").onclick = () => { if (!src) return; download((iconName || currentId() + ".png"), pngDataUrl()); };
+$("cpSql").onclick = () => { $("outSql").select(); document.execCommand("copy"); status("SQL copied."); };
+$("file").onchange = e => { if (e.target.files[0]) importFile(e.target.files[0]); };
+
+/* ---- start ---- */
+buildPanel(); buildSliders(); fillUse(); Weapons3D.ready.then(fillExisting); buildChar();
+const clock = new THREE.Clock();
+(function loop() {
+  requestAnimationFrame(loop);
+  const dt = clock.getDelta(); if (!drag) spin += .005;
+  if (c) { c.update(dt); c.root.rotation.y = spin; }
+  cam.position.set(0, camY, camDist * .75 + .8); cam.lookAt(0, .95, 0); renderer.render(scene, cam);
+})();
+</script>
+</body></html>
