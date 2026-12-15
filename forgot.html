@@ -14,11 +14,14 @@
     <button class="btn" type="submit">Send reset link</button>
     <div id="msg" class="msg" role="status"></div>
   </form>
+  <p class="alt" id="next" hidden><a href="reset.html">I have the code from the email: enter it here</a></p>
   <p class="alt">Forgot your username? Log in with your email address instead.</p>
   <p class="alt"><a href="index.html">Back to login</a></p>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="js/config.js"></script>
 <script src="js/auth.js"></script>
-<script>document.getElementById("f").addEventListener("submit", Auth.handleForgot);</script>
+<script>
+  document.getElementById("f").addEventListener("submit", async e => { await Auth.handleForgot(e); if (document.getElementById("msg").classList.contains("ok")) document.getElementById("next").hidden = false; });
+</script>
 </body></html>

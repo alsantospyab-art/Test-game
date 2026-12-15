@@ -7,38 +7,74 @@
 </head><body>
 <main class="card">
   <h1>New password</h1>
-  <p class="sub" id="state">Checking your reset link...</p>
-  <form id="f" novalidate hidden>
-    <label for="password">New password</label>
-    <div class="pw"><input type="password" id="password" name="password" autocomplete="new-password"><button type="button" data-toggle="password">Show</button></div>
-    <div class="meter" id="meter"><i></i></div><div class="hint2" id="phint">At least 8 characters, with letters and numbers.</div>
-    <label for="confirm">Confirm new password</label>
-    <div class="pw"><input type="password" id="confirm" name="confirm" autocomplete="new-password"><button type="button" data-toggle="confirm">Show</button></div>
+  <p class="sub" id="state">Enter the code from your reset email and choose a new password.</p>
+
+  <!-- A) the player typed the code from the email (works even when email links break) -->
+  <form id="fc" novalidate>
+    <label for="who">Username or email</label>
+    <input type="text" id="who" name="who" autocomplete="username">
+    <label for="code">Code from the email</label>
+    <input type="text" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456">
+    <label for="pw1">New password</label>
+    <div class="pw"><input type="password" id="pw1" name="pw1" autocomplete="new-password"><button type="button" data-toggle="pw1">Show</button></div>
+    <div class="meter" id="meter1"><i></i></div><div class="hint2">At least 8 characters, with letters and numbers.</div>
+    <label for="pw2">Confirm new password</label>
+    <div class="pw"><input type="password" id="pw2" name="pw2" autocomplete="new-password"><button type="button" data-toggle="pw2">Show</button></div>
     <button class="btn" type="submit">Save new password</button>
-    <div id="msg" class="msg" role="status"></div>
+    <div id="msgc" class="msg" role="status"></div>
   </form>
-  <p class="alt" id="bad" hidden>This reset link is invalid or has expired. <a href="forgot.html">Ask for a new one</a>.</p>
-  <p class="alt"><a href="index.html">Back to login</a></p>
+
+  <!-- B) the player opened the link in the email -->
+  <form id="fl" novalidate hidden>
+    <label for="lp1">New password</label>
+    <div class="pw"><input type="password" id="lp1" name="lp1" autocomplete="new-password"><button type="button" data-toggle="lp1">Show</button></div>
+    <div class="meter" id="meter2"><i></i></div><div class="hint2">At least 8 characters, with letters and numbers.</div>
+    <label for="lp2">Confirm new password</label>
+    <div class="pw"><input type="password" id="lp2" name="lp2" autocomplete="new-password"><button type="button" data-toggle="lp2">Show</button></div>
+    <button class="btn" type="submit">Save new password</button>
+    <div id="msgl" class="msg" role="status"></div>
+  </form>
+
+  <p class="alt"><a href="forgot.html">Send me a new code</a> | <a href="index.html">Back to login</a></p>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="js/config.js"></script>
 <script src="js/auth.js"></script>
 <script>
-  const f = document.getElementById("f"), msg = document.getElementById("msg"); let ready = false;
-  Auth.wireToggles(); Auth.wirePassword(f.elements.password, document.getElementById("meter"), null);
-  function showForm() { ready = true; document.getElementById("state").textContent = "Choose a new password for your account."; f.hidden = false; }
-  db.auth.onAuthStateChange(ev => { if (ev === "PASSWORD_RECOVERY") showForm(); });   // fired when the emailed link is opened
-  setTimeout(() => { if (!ready) { document.getElementById("state").textContent = ""; document.getElementById("bad").hidden = false; } }, 3500);
-  f.addEventListener("submit", async e => {
-    e.preventDefault(); const pw = f.elements.password.value, btn = f.querySelector("button[type=submit]");
-    const bad = Auth.pwProblem(pw); if (bad) return Auth.showMsg(msg, bad, "err");
-    if (pw !== f.elements.confirm.value) return Auth.showMsg(msg, "Passwords do not match.", "err");
-    btn.disabled = true; Auth.showMsg(msg, "Saving...");
+  const $ = id => document.getElementById(id), fc = $("fc"), fl = $("fl");
+  Auth.wireToggles(); Auth.wirePassword($("pw1"), $("meter1"), null); Auth.wirePassword($("lp1"), $("meter2"), null);
+  const last = sessionStorage.getItem("rpgResetId"); if (last) $("who").value = last;
+
+  async function finish(pw, msg, btn) {            // we now have a recovery session: set the password and end every session
     const { error } = await db.auth.updateUser({ password: pw });
     if (error) { btn.disabled = false; return Auth.showMsg(msg, error.message, "err"); }
     await Auth.logEvent("password_reset");
-    await db.auth.signOut({ scope: "global" });        // end every other session too
+    await db.auth.signOut({ scope: "global" });
+    sessionStorage.removeItem("rpgResetId");
     Auth.setNotice("Password updated. Please log in with your new password."); location.href = "index.html";
+  }
+  function check(pw, pw2, msg) { const bad = Auth.pwProblem(pw); if (bad) { Auth.showMsg(msg, bad, "err"); return false; } if (pw !== pw2) { Auth.showMsg(msg, "Passwords do not match.", "err"); return false; } return true; }
+
+  db.auth.onAuthStateChange(ev => {                // fired when the player opens the emailed link
+    if (ev === "PASSWORD_RECOVERY") { fc.hidden = true; fl.hidden = false; $("state").textContent = "Choose a new password for your account."; }
+  });
+  fc.addEventListener("submit", async e => {
+    e.preventDefault(); const msg = $("msgc"), btn = fc.querySelector("button[type=submit]");
+    const who = fc.elements.who.value.trim(), code = fc.elements.code.value.replace(/\s/g, ""), pw = fc.elements.pw1.value;
+    if (!who) return Auth.showMsg(msg, "Enter your username or email.", "err");
+    if (!/^[0-9]{6,10}$/.test(code)) return Auth.showMsg(msg, "Enter the code from the email (numbers only).", "err");
+    if (!check(pw, fc.elements.pw2.value, msg)) return;
+    btn.disabled = true; Auth.showMsg(msg, "Checking the code...");
+    let email = who; if (who.indexOf("@") < 0) { const r = await db.rpc("get_email_by_username", { p_username: who }); email = r.data || null; }
+    if (!email) { btn.disabled = false; return Auth.showMsg(msg, "That code is not valid or has expired.", "err"); }
+    const { error } = await db.auth.verifyOtp({ email, token: code, type: "recovery" });
+    if (error) { btn.disabled = false; return Auth.showMsg(msg, "That code is not valid or has expired. You can ask for a new one.", "err"); }
+    Auth.showMsg(msg, "Saving..."); await finish(pw, msg, btn);
+  });
+  fl.addEventListener("submit", async e => {
+    e.preventDefault(); const msg = $("msgl"), btn = fl.querySelector("button[type=submit]");
+    if (!check(fl.elements.lp1.value, fl.elements.lp2.value, msg)) return;
+    btn.disabled = true; Auth.showMsg(msg, "Saving..."); await finish(fl.elements.lp1.value, msg, btn);
   });
 </script>
 </body></html>
