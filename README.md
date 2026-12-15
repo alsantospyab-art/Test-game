@@ -4,7 +4,7 @@ A free, browser-based 3D RPG. Players register, create up to 3 characters (Warri
 
 There is nothing to download and no server to manage. The game runs in the browser, is hosted on **GitHub Pages**, and saves everything to a **Supabase** database.
 
-**Play it:** https://alsantospyab-art.github.io/my-rpg-game/
+**Play it:** https://github.com/alsantospyab-art/Test-game
 
 ---
 
