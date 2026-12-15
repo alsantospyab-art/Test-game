@@ -154,6 +154,7 @@
     btn.disabled = true; showMsg(msg, "Sending...");
     let email = id;
     if (id.indexOf("@") < 0) { const r = await db.rpc("get_email_by_username", { p_username: id }); email = r.data || null; }
+    sessionStorage.setItem("rpgResetId", id);
     if (email) await db.auth.resetPasswordForEmail(email, { redirectTo: here("reset.html") });
     setCooldown("rpgForgot", 60); btn.disabled = false;
     showMsg(msg, "If an account matches, a reset link is on its way. Check your inbox and spam folder. The link works for a short time only.", "ok");
