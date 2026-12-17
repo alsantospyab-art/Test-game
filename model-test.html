@@ -105,8 +105,8 @@ function buildPanel() {
   seg("hair", Char3D.HAIR[S.gender].map((h, i) => [h.n, i]), x => S.hair === x, x => { S.hair = x; buildPanel(); if (c) guard(() => c.setHair(x)); });
   seg("hh", [["Show hair", true], ["Hide hair", false]], x => S.hh === x, x => { S.hh = x; buildPanel(); if (c) c.setHairWithHelmet(x); });
   seg("anim", ANIMS, x => S.anim === x, x => { buildPanel(); playAnim(x); S.anim = x; buildPanel(); });
-  seg("wtype", [["No weapon", null], ["Sword", "sword"], ["Staff", "staff"], ["Bow", "bow"]], x => S.weapon.type === x, x => { S.weapon.type = x; buildPanel(); if (c) { c.setWeapon(x ? S.weapon : null); applyTweak(); S.anim = /Idle/.test(c.anim || "") ? "READY" : S.anim; buildPanel(); } });
-  seg("wtier", [1, 2, 3].map(t => ["Tier " + t, t]), x => S.weapon.tier === x, x => { S.weapon.tier = x; buildPanel(); if (c && S.weapon.type) { c.setWeapon(S.weapon); applyTweak(); } });
+  seg("wtype", [["No weapon", null], ["Sword", "sword"], ["Staff", "staff"], ["Bow", "bow"]], x => S.weapon.type === x, async x => { S.weapon.type = x; buildPanel(); if (c) { await c.setWeapon(x ? S.weapon : null); applyTweak(); S.anim = /Idle/.test(c.anim || "") ? "READY" : S.anim; buildPanel(); } });
+  seg("wtier", [1, 2, 3].map(t => ["Tier " + t, t]), x => S.weapon.tier === x, async x => { S.weapon.tier = x; buildPanel(); if (c && S.weapon.type) { await c.setWeapon(S.weapon); applyTweak(); } });
   seg("sets", [["Full set T1", 1], ["Full set T2", 2], ["Full set T3", 3], ["Clear armor", 0]], () => false, t => { SLOTS.forEach(([s]) => { S.gear[s] = t; }); buildPanel(); if (c) guard(() => c.setGear(S.gear)); });
   seg("upgall", [["All +0", 0], ["All +4", 4], ["All +7 (max)", 7]], () => false, l => { Object.keys(S.upg).forEach(k => { S.upg[k] = l; }); buildPanel(); if (c) c.setUpgrades(S.upg); });
   const sw = (id, list, k) => { const box = $(id); box.innerHTML = ""; list.forEach(col => { const b = document.createElement("button"); b.style.background = col; b.className = S[k] === col ? "on" : ""; b.setAttribute("aria-label", col); b.onclick = () => { S[k] = col; if (c) c.setColors(S.skin, S.hcol); buildPanel(); }; box.appendChild(b); }); };

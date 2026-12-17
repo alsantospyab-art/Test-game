@@ -113,7 +113,7 @@ view.addEventListener("pointerup",()=>{dragging=false;view.style.cursor="grab";}
 Char3D.linear = true;
 let lastGender = null, token = 0;
 async function rebuild(){
-  const tk = ++token, w = { type: Char3D.DEFAULT_WEAPON[S.cls], tier: 1 };
+  const tk = ++token, w = { type: Char3D.DEFAULT_WEAPON[S.cls], tier: 1, id: Char3D.DEFAULT_WEAPON[S.cls] + "_starter" };
   try {
     if (hero && lastGender === S.gender) { hero.setColors(S.skin, S.hcol); hero.setWeapon(w); await hero.setHair(S.hair); return; }
     const nh = await Char3D.create({ gender: S.gender, hair: S.hair, skin: S.skin, hcol: S.hcol, weapon: w });
