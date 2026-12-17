@@ -67,7 +67,10 @@ const Icons = (() => {
     return `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${KIND[kind](PAL[t], t)}</svg>`;
   }
   function kindOf(slot, itemId) { return slot === "weapon" ? String(itemId || "").split("_")[0] : slot; }
-  function forItem(row) { return draw(kindOf(row.slot, row.item_id), row.items && row.items.tier); }
+  function forItem(row) {
+    if (row.slot === "weapon" && window.Weapons3D) { const u = Weapons3D.iconFor(row.item_id); if (u) return '<img src="' + u + '" alt="" style="width:100%;height:100%;object-fit:contain">'; }
+    return draw(kindOf(row.slot, row.item_id), row.items && row.items.tier);
+  }
   // faint outline shown in an empty equipment slot
   function empty(slot) { return `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="opacity:.25;filter:grayscale(1)">${KIND[slot === "weapon" ? "sword" : slot](PAL[1], 1)}</svg>`; }
   return { draw, forItem, empty, kindOf, TIER_NAMES: { 1: "Starter", 2: "Iron", 3: "Golden" } };
