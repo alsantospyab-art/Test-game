@@ -14,7 +14,7 @@ const Char3D = (() => {
     male:   [{ n: "Parted", p: ["Hair_SimpleParted"] }, { n: "Buzzed", p: ["Hair_Buzzed"] }, { n: "Parted + beard", p: ["Hair_SimpleParted", "Hair_Beard"] }, { n: "Buzzed + beard", p: ["Hair_Buzzed", "Hair_Beard"] }],
     female: [{ n: "Long", p: ["Hair_Long"] }, { n: "Buns", p: ["Hair_Buns"] }, { n: "Buzzed", p: ["Hair_BuzzedFemale"] }, { n: "Bald", p: [] }]
   };
-  const V = "?v=6";                                // bump this number whenever model files change, so browsers re-download them
+  const V = "?v=7";                                // bump this number whenever model files change, so browsers re-download them
   const OUTFIT_OF_TIER = { 1: "peasant", 2: "ranger", 3: "ranger" };
   const SLOTS = ["helmet", "armor", "gloves", "pants", "boots"];
   const GLOW_I = [0, .10, .16, .24, .34, .46, .60, .80];                       // shine strength per upgrade level
@@ -84,8 +84,9 @@ const Char3D = (() => {
   async function create(o) {
     const c = { gender: o.gender, skin: o.skin || "#f1c27d", hcol: o.hcol || "#2b1b10", style: o.hair || 0, gear: {}, upg: {}, idle: "Idle_Loop", t: 0,
       hairWithHelmet: o.hairWithHelmet !== false, outfits: {}, outfitP: {}, hair: [], hairMats: [], skinMats: [], bodyHair: [], parts: {}, hairTok: 0, gearTok: 0,
-      weapon: null, tweak: {}, sparks: {}, setAura: null, setTier: 0 };
+      weapon: null, weaponTok: 0, tweak: {}, sparks: {}, setAura: null, setTier: 0 };
     const g = await load("models/characters/" + o.gender + ".glb" + V);
+    await Weapons3D.ready; c.tweak = JSON.parse(JSON.stringify(Weapons3D.fit()));      // hand-fit numbers saved in weapons.json
     fixEnc(g.scene); c.root = g.scene; c.mixer = new THREE.AnimationMixer(c.root); c.clips = await loadClips();
     c.fx = new THREE.Group(); c.root.add(c.fx);
     c.root.traverse(n => {
@@ -163,17 +164,22 @@ const Char3D = (() => {
       grp.quaternion.setFromRotationMatrix(base.multiply(extra));
       grp.position.set(sk.pos[0] + (t.ox || 0), sk.pos[1] + (t.oy || 0), sk.pos[2] + (t.oz || 0));
     };
-    c.setWeapon = (w) => {
-      if (c.weapon) { c.weapon.group.parent && c.weapon.group.parent.remove(c.weapon.group); delete c.sparks.weapon; }
-      c.weapon = null;
+    c.setWeaponBuilt = (type, tier, b) => {
+      if (b.imported) fixEnc(b.group);
+      const sk = Weapons3D.SOCKET[type];
+      c.weapon = { type, tier, group: b.group, glow: b.glow, size: b.size };
+      c.bones[sk.bone].add(b.group); c.applyTweak(); c.idle = sk.idle;
+      c.updateFx(); if (c.anim && /Idle/.test(c.anim)) c.play(c.idle);
+    };
+    c.setWeaponGroup = (type, group, size) => { c.clearWeapon(); c.setWeaponBuilt(type, 1, { group, glow: [], size: size || 1 }); };   // used by the Weapon Lab
+    c.clearWeapon = () => { if (c.weapon) { c.weapon.group.parent && c.weapon.group.parent.remove(c.weapon.group); delete c.sparks.weapon; c.weapon = null; } };
+    c.setWeapon = async w => {                      // w = { type, tier, id }. A model listed in weapons.json for w.id is used, otherwise the built-in weapon.
+      const tk = ++c.weaponTok; c.clearWeapon();
       if (w && w.type) {
-        const b = Weapons3D.build(w.type, w.tier || 1), sk = Weapons3D.SOCKET[w.type];
-        c.weapon = { type: w.type, tier: w.tier || 1, group: b.group, glow: b.glow, size: b.size };
-        c.bones[sk.bone].add(b.group); c.applyTweak();
-        c.idle = sk.idle;
-      } else c.idle = "Idle_Loop";
-      c.updateFx();
-      if (c.anim && /Idle/.test(c.anim)) c.play(c.idle);
+        let b; try { b = await Weapons3D.make(w); } catch (e) { b = Weapons3D.build(w.type, w.tier || 1); }
+        if (tk !== c.weaponTok) return;
+        c.setWeaponBuilt(w.type, w.tier || 1, b);
+      } else { c.idle = "Idle_Loop"; c.updateFx(); if (c.anim && /Idle/.test(c.anim)) c.play(c.idle); }
     };
 
     /* ---- upgrade shine + auras ---- */
@@ -205,7 +211,7 @@ const Char3D = (() => {
       }));
       if (c.weapon) {
         const lv = Math.min(7, c.upg.weapon || 0);
-        c.weapon.glow.forEach(m => { if (m.emissive) { if (lv) { m.emissive.setHex(GLOW_C[lv]); m.emissiveIntensity = GLOW_I[lv] * (lv >= 5 ? pulse : 1); } else if (!m.userData.keep) m.emissive.setHex(0); } });
+        c.weapon.glow.forEach(m => { if (m.emissive) { if (lv) { m.emissive.setHex(GLOW_C[lv]); m.emissiveIntensity = GLOW_I[lv] * (lv >= 5 ? pulse : 1); } else if (m.userData.base) { m.emissive.copy(m.userData.base.c); m.emissiveIntensity = m.userData.base.i; } else if (!m.userData.keep) m.emissive.setHex(0); } });
         const orbit = c.weapon.group.userData.orbit; if (orbit) orbit.rotation.y += dt * 1.5;
       }
       Object.keys(c.sparks).forEach(k => c.sparks[k].userData.step(dt));
@@ -227,7 +233,7 @@ const Char3D = (() => {
     c.upg = Object.assign({}, o.upgrades || {});
     await c.setHair(c.style);
     await c.setGear(o.gear || {});
-    c.setWeapon(o.weapon || null);
+    await c.setWeapon(o.weapon || null);
     c.play(c.idle);
     return c;
   }
@@ -237,7 +243,7 @@ const Char3D = (() => {
     let weapon = null;
     (rows || []).forEach(r => {
       if (!r.equipped || !r.items) return;
-      if (r.slot === "weapon") { weapon = { type: String(r.item_id).split("_")[0], tier: r.items.tier }; upgrades.weapon = r.upgrade_level || 0; }
+      if (r.slot === "weapon") { weapon = { type: String(r.item_id).split("_")[0], tier: r.items.tier, id: r.item_id }; upgrades.weapon = r.upgrade_level || 0; }
       else { gear[r.slot] = r.items.tier; upgrades[r.slot] = r.upgrade_level || 0; }
     });
     return { gear, weapon, upgrades };
